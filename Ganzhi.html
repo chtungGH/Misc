@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-font-size="medium">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天干地支探索與小測驗｜六十甲子小達人</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (清晰黑體 Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"Microsoft JhengHei"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 字體大小切換（預設 medium 大一號） */
+        html[data-font-size="small"] { font-size: 16px; }
+        html[data-font-size="medium"] { font-size: 18px; }
+        html[data-font-size="large"] { font-size: 20px; }
+
+        body {
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            font-weight: 500;
+            background-color: #fdfbf7;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* 柔和浮動動畫 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        /* 淡入上移效果 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+
+        /* 答對慶祝彈跳 */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            60% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 圓盤按鈕互動（事件層與視覺層分離，完全避免邊緣抖動） */
+        .wheel-node {
+            cursor: pointer;
+        }
+        .wheel-visual {
+            pointer-events: none;
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .wheel-node:hover .wheel-visual,
+        .wheel-node.is-active .wheel-visual {
+            transform: scale(1.15);
+            filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.24));
+        }
+        .wheel-ring-active {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .wheel-node.is-active .wheel-ring-active {
+            opacity: 1;
+        }
+
+        /* 自訂卡片陰影 */
+        .storybook-card {
+            box-shadow: 0 8px 0 rgba(0,0,0,0.06), 0 12px 24px -8px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .storybook-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 11px 0 rgba(0,0,0,0.06), 0 16px 28px -8px rgba(0,0,0,0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-amber-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-amber-400 to-rose-500 flex items-center justify-center text-white text-2xl shadow-md flex-shrink-0">
+                    ☯️
+                </div>
+                <div>
+                    <h1 id="brand-title" class="text-xl sm:text-2xl font-black tracking-wide text-slate-900">天干地支探索樂園</h1>
+                    <p id="brand-subtitle" class="text-xs font-bold text-slate-600">國小中高年級 • 六十甲子互動百科</p>
+                </div>
+            </div>
+
+            <!-- 導覽分頁按鈕 + 語言切換 + 字體大小切換 -->
+            <div class="flex flex-wrap items-center justify-center gap-2 w-full lg:w-auto">
+                <nav class="flex items-center bg-slate-100 p-1.5 rounded-2xl gap-1 flex-1 sm:flex-none justify-center">
+                    <button onclick="switchTab('home')" id="nav-home" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all bg-white text-amber-600 shadow-sm">
+                        🎡 干支圓盤
+                    </button>
+                    <button onclick="switchTab('gallery')" id="nav-gallery" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all text-slate-700 hover:bg-white/60">
+                        📚 圖鑑學習
+                    </button>
+                    <button onclick="switchTab('quiz')" id="nav-quiz" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all text-slate-700 hover:bg-white/60">
+                        🏆 30題挑戰
+                    </button>
+                </nav>
+
+                <!-- 語言切換器 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl gap-1" role="group" aria-label="語言切換">
+                    <button onclick="setLanguage('zh')" id="lang-zh" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm">中</button>
+                    <button onclick="setLanguage('en')" id="lang-en" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">EN</button>
+                </div>
+
+                <!-- 字體大小切換器 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl gap-1" role="group" aria-label="字體大小切換">
+                    <span id="fs-label" class="text-xs font-black text-slate-600 pl-2 pr-1">字</span>
+                    <button onclick="setFontSize('small')" id="fs-small" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">小</button>
+                    <button onclick="setFontSize('medium')" id="fs-medium" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm">中</button>
+                    <button onclick="setFontSize('large')" id="fs-large" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">大</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：首頁 / 干支雙環圓盤 ==================== -->
+        <section id="tab-home" class="animate-fade-in-up space-y-8">
+            <!-- 歡迎橫幅 -->
+            <div class="bg-gradient-to-r from-emerald-50 via-amber-50 to-sky-50 rounded-3xl p-6 sm:p-8 border-2 border-amber-200/60 storybook-card flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-3 text-center md:text-left">
+                    <span id="hero-badge" class="inline-block px-3 py-1 bg-white text-amber-800 font-black text-xs rounded-full shadow-sm border border-amber-200">
+                        ✨ 歡迎來到古老的時間密碼屋
+                    </span>
+                    <h2 id="hero-title" class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
+                        解開老祖先的「十天干」與「十二地支」，<br class="hidden sm:inline">玩轉 60 年一輪的甲子時鐘！
+                    </h2>
+                    <p id="hero-desc" class="text-slate-700 font-medium text-sm sm:text-base max-w-2xl leading-relaxed">
+                        古人沒有西元年份和手錶，於是發明了 10 個「天干」和 12 個「地支」，兩兩配對變成 60 個不同的名字來記年、記月、記日，甚至用十二地支來記時辰和生肖喔！點擊下方雙環圓盤探索吧！
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3 justify-center md:justify-start">
+                        <button id="hero-btn-gallery" onclick="switchTab('gallery')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            📖 逛逛圖鑑區
+                        </button>
+                        <button id="hero-btn-quiz" onclick="switchTab('quiz')" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            🎯 開始 30 題挑戰
+                        </button>
+                    </div>
+                </div>
+                <div class="w-32 h-32 sm:w-40 sm:h-40 flex-shrink-0 animate-float flex items-center justify-center bg-white rounded-full shadow-inner border-4 border-amber-100 text-6xl sm:text-7xl">
+                    🕰️
+                </div>
+            </div>
+
+            <!-- 互動式 干支雙環大圓盤 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- 左側：雙環圓盤 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border-2 border-slate-200 storybook-card flex flex-col items-center">
+                    <h3 class="text-xl font-black text-slate-900 mb-3 flex flex-wrap items-center justify-center gap-2">
+                        <span>🧭</span> <span id="wheel-heading">互動干支雙環圓盤</span>
+                        <span id="wheel-hint" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">內圈天干・外圈地支</span>
+                    </h3>
+
+                    <!-- 五行顏色圖例 -->
+                    <div class="flex flex-wrap gap-2 mb-4 justify-center">
+                        <button onclick="filterGalleryAndGo('elements')" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition" id="legend-wood">🌿 木（甲・乙・寅・卯）</button>
+                        <button onclick="filterGalleryAndGo('elements')" class="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 hover:bg-rose-200 transition" id="legend-fire">🔥 火（丙・丁・巳・午）</button>
+                        <button onclick="filterGalleryAndGo('elements')" class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 hover:bg-amber-200 transition" id="legend-earth">⛰️ 土（戊・己・辰戌丑未）</button>
+                        <button onclick="filterGalleryAndGo('elements')" class="px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-800 hover:bg-slate-300 transition" id="legend-metal">🪙 金（庚・辛・申・酉）</button>
+                        <button onclick="filterGalleryAndGo('elements')" class="px-3 py-1 rounded-full text-xs font-black bg-sky-100 text-sky-800 hover:bg-sky-200 transition" id="legend-water">💧 水（壬・癸・子・亥）</button>
+                    </div>
+
+                    <!-- SVG 雙環圓盤容器 -->
+                    <div class="relative w-full max-w-[580px] aspect-square">
+                        <svg id="ganzhi-wheel-svg" viewBox="0 0 600 600" class="w-full h-full select-none"></svg>
+                    </div>
+                </div>
+
+                <!-- 右側：選中項目預覽卡 + 順口溜 -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- 圓盤點選預覽卡 -->
+                    <div id="wheel-preview-card" class="bg-white rounded-3xl p-6 border-2 border-emerald-200 storybook-card transition-all">
+                        <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+                            <span id="wp-badge" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">天干 • 第 1 個</span>
+                            <span id="wp-meta" class="text-xs sm:text-sm font-black text-slate-600">陽木 • 方位：東</span>
+                        </div>
+                        <div class="flex items-center gap-4 mb-4">
+                            <div id="wp-icon" class="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center text-4xl font-black shadow-inner border border-emerald-100 flex-shrink-0">
+                                🌳
+                            </div>
+                            <div>
+                                <div class="flex items-baseline gap-2 flex-wrap">
+                                    <h4 id="wp-name" class="text-3xl font-black text-slate-900">甲</h4>
+                                    <span id="wp-reading" class="text-sm font-black text-slate-500">ㄐㄧㄚˇ (jiǎ)</span>
+                                </div>
+                                <p id="wp-tag" class="text-sm font-black text-emerald-700 mt-0.5">參天大樹，向上生長</p>
+                            </div>
+                        </div>
+                        <p id="wp-desc" class="text-sm font-medium text-slate-800 leading-relaxed mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                            載入中...
+                        </p>
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex items-start gap-2">
+                                <span class="text-base">🧩</span>
+                                <p><strong id="wp-detail-label" class="text-slate-900 font-black">特色聯想：</strong><span id="wp-detail" class="text-slate-700 font-medium"></span></p>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="text-base">📜</span>
+                                <p><strong id="wp-example-label" class="text-slate-900 font-black">生活與成語：</strong><span id="wp-example" class="text-amber-800 font-bold"></span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 干支口訣順口溜 -->
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-3xl p-6 border-2 border-amber-200 storybook-card">
+                        <h3 class="text-lg font-black text-amber-900 mb-3 flex items-center gap-2">
+                            <span>🎵</span> <span id="song-title">干支記憶順口溜</span>
+                        </h3>
+                        <div class="space-y-2.5 text-sm sm:text-base font-black">
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2.5 rounded-xl border border-emerald-200 text-emerald-900">
+                                <span id="song-tag-stem" class="text-xs px-2 py-0.5 bg-emerald-100 rounded-md flex-shrink-0">十天干</span>
+                                <span id="song-line-stem" class="leading-snug tracking-wider">甲乙丙丁戊己庚辛壬癸</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2.5 rounded-xl border border-sky-200 text-sky-900">
+                                <span id="song-tag-branch" class="text-xs px-2 py-0.5 bg-sky-100 rounded-md flex-shrink-0">十二地支</span>
+                                <span id="song-line-branch" class="leading-snug tracking-wider">子丑寅卯辰巳午未申酉戌亥</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2.5 rounded-xl border border-rose-200 text-rose-900">
+                                <span id="song-tag-gen" class="text-xs px-2 py-0.5 bg-rose-100 rounded-md flex-shrink-0">五行相生</span>
+                                <span id="song-line-gen" class="leading-snug">木→火→土→金→水→木</span>
+                            </div>
+                        </div>
+                        <p id="song-tip" class="text-xs font-bold text-amber-800 mt-3 text-center">
+                            💡 10 與 12 的最小公倍數是 60，所以每 60 年會回到同一組天干地支！
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 互動小工具：西元年 ➜ 天干地支換算器 -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-indigo-200 storybook-card">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                            <span>🔢</span> <span id="calc-title">年份干支換算機（你是哪一年出生的？）</span>
+                        </h3>
+                        <p id="calc-subtitle" class="text-sm font-bold text-slate-600 mt-1">輸入任意西元年（例如出生年份或歷史年份），馬上算出對應的天干地支、生肖與五行！</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="setCalcYear(1894)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 transition">1894</button>
+                        <button onclick="setCalcYear(1911)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 transition">1911</button>
+                        <button onclick="setCalcYear(2024)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-800 transition">2024</button>
+                        <button onclick="setCalcYear(2026)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900 transition">2026</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div class="md:col-span-4 flex items-center gap-3">
+                        <label id="calc-input-label" for="year-input" class="text-sm font-black text-slate-700 flex-shrink-0">西元年</label>
+                        <input type="number" id="year-input" value="2026" min="1" max="9999" oninput="calculateGanzhiYear()" class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:outline-none text-xl font-black text-slate-900 text-center bg-indigo-50/40">
+                    </div>
+
+                    <div id="calc-result-box" class="md:col-span-8 bg-gradient-to-r from-indigo-50 via-amber-50 to-rose-50 rounded-2xl p-4 sm:p-5 border-2 border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div id="calc-emoji" class="w-16 h-16 rounded-2xl bg-white shadow-sm border border-amber-200 flex items-center justify-center text-4xl flex-shrink-0">
+                                🐴
+                            </div>
+                            <div class="text-center sm:text-left">
+                                <div id="calc-ganzhi" class="text-2xl sm:text-3xl font-black text-slate-900">丙午年</div>
+                                <div id="calc-sub" class="text-sm font-bold text-rose-700 mt-0.5">火馬年 • 第 43 個甲子</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-black">
+                            <span id="calc-stem-chip" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-200">天干：丙（陽火）</span>
+                            <span id="calc-branch-chip" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 border border-rose-200">地支：午（馬・火）</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：圖鑑學習區 ==================== -->
+        <section id="tab-gallery" class="hidden animate-fade-in-up space-y-6">
+            <!-- 分類頁籤 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <h2 id="gallery-title" class="text-xl font-black text-slate-900">📚 天干地支圖鑑百科</h2>
+                    <p id="gallery-subtitle" class="text-xs font-bold text-slate-600 mt-0.5">選擇一個主題，認識十天干、十二地支、五行相生相剋和六十甲子表！</p>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <button onclick="renderGallery('stems')" data-cat="stems" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all shadow-sm bg-emerald-600 text-white">☀️ 十天干</button>
+                    <button onclick="renderGallery('branches')" data-cat="branches" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800">🐾 十二地支</button>
+                    <button onclick="renderGallery('elements')" data-cat="elements" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-amber-100 hover:text-amber-800">🔥 五行相生剋</button>
+                    <button onclick="renderGallery('jiazi')" data-cat="jiazi" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-indigo-100 hover:text-indigo-800">📅 六十甲子表</button>
+                </div>
+            </div>
+
+            <!-- 內容網格 -->
+            <div id="gallery-container">
+                <!-- 由 JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：30題大挑戰 ==================== -->
+        <section id="tab-quiz" class="hidden animate-fade-in-up max-w-3xl mx-auto">
+
+            <!-- 狀態 A：測驗開始畫面 -->
+            <div id="quiz-start-view" class="bg-white rounded-3xl p-6 sm:p-10 border-2 border-amber-200 storybook-card text-center space-y-6">
+                <div class="w-24 h-24 mx-auto bg-amber-100 rounded-full flex items-center justify-center text-5xl animate-float">
+                    🏆
+                </div>
+                <div class="space-y-2">
+                    <h2 id="quiz-start-title" class="text-2xl sm:text-3xl font-black text-slate-900">天干地支大挑戰！</h2>
+                    <p id="quiz-start-desc" class="text-slate-700 font-medium text-sm sm:text-base max-w-md mx-auto">
+                        準備好測試你的干支知識了嗎？題目涵蓋順序記憶、十二生肖、古人時辰、五行相生相剋和六十甲子應用喔！
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <button onclick="startQuiz('all')" class="group p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-600 transition-all text-left space-y-1">
+                        <div class="text-2xl mb-1">🌟</div>
+                        <div id="mode-all-title" class="text-lg font-black text-emerald-900 group-hover:text-white">全部 30 題完整挑戰</div>
+                        <div id="mode-all-desc" class="text-xs font-bold text-emerald-700 group-hover:text-emerald-100">挑戰最強稱號「超級甲子小博士」</div>
+                    </button>
+                    <button onclick="startQuiz('quick')" class="group p-5 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-500 transition-all text-left space-y-1">
+                        <div class="text-2xl mb-1">⚡</div>
+                        <div id="mode-quick-title" class="text-lg font-black text-amber-900 group-hover:text-white">隨機 10 題快問快答</div>
+                        <div id="mode-quick-desc" class="text-xs font-bold text-amber-700 group-hover:text-amber-100">輕鬆小試身手，隨時再來一局</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 狀態 B：答題進行中 -->
+            <div id="quiz-play-view" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between text-sm font-black">
+                        <span class="text-slate-700"><span id="q-progress-prefix">第 </span><span id="q-current" class="text-amber-600 text-lg">1</span> / <span id="q-total">30</span><span id="q-progress-suffix"> 題</span></span>
+                        <span id="q-category" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-black">分類</span>
+                        <span class="text-emerald-700"><span id="q-score-label">得分：</span><span id="q-score" class="text-lg">0</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="q-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width: 3%;"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 storybook-card space-y-6">
+                    <h3 id="q-text" class="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+                        題目載入中...
+                    </h3>
+
+                    <div id="q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- JS 動態生成 -->
+                    </div>
+
+                    <div id="q-feedback" class="hidden rounded-2xl p-4 sm:p-5 border-2 animate-pop">
+                        <div class="flex items-center gap-2 font-black text-lg mb-1" id="q-feedback-title">
+                            答對了！
+                        </div>
+                        <p id="q-feedback-explain" class="text-sm font-medium leading-relaxed text-slate-800"></p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button id="q-next-btn" onclick="nextQuestion()" class="hidden px-6 py-3 bg-slate-900 hover:bg-slate-700 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            下一題 ➜
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 狀態 C：結算成績單 -->
+            <div id="quiz-result-view" class="hidden bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-200 storybook-card space-y-6 text-center">
+                <div id="res-badge-icon" class="w-24 h-24 mx-auto bg-amber-100 rounded-full flex items-center justify-center text-5xl animate-pop">
+                    🎓
+                </div>
+                <div>
+                    <div id="res-title-label" class="text-sm font-bold text-slate-600">獲得稱號</div>
+                    <h2 id="res-title" class="text-3xl font-black text-amber-600 mt-1">超級甲子小博士</h2>
+                </div>
+
+                <div class="flex justify-center gap-6 bg-slate-50 py-4 px-6 rounded-2xl max-w-sm mx-auto border border-slate-200">
+                    <div>
+                        <div id="res-correct-label" class="text-xs font-bold text-slate-600">答對題數</div>
+                        <div class="text-2xl font-black text-emerald-700"><span id="res-correct">0</span> / <span id="res-total">30</span></div>
+                    </div>
+                    <div class="w-px bg-slate-300"></div>
+                    <div>
+                        <div id="res-score-label" class="text-xs font-bold text-slate-600">最終得分</div>
+                        <div id="res-score" class="text-2xl font-black text-amber-600">100</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button id="btn-retry-wrong" onclick="retryWrongQuestions()" class="hidden px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-md transition">
+                        <span id="btn-retry-prefix">🔄 錯題重練 (</span><span id="wrong-count">0</span><span id="btn-retry-suffix">題)</span>
+                    </button>
+                    <button id="btn-back-start" onclick="resetQuizToStart()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-2xl shadow-md transition">
+                        🏠 返回挑戰首頁
+                    </button>
+                </div>
+
+                <div id="wrong-review-section" class="hidden text-left pt-4 border-t-2 border-slate-100 space-y-4">
+                    <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span>📝</span> <span id="wrong-review-title">錯題回顧與解析</span>
+                    </h3>
+                    <div id="wrong-review-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t-2 border-slate-200 py-5 mt-8 px-4">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-sm font-bold text-slate-700">
+            <span id="footer-copyright">© <a id="footer-brand-link" href="https://chtunggh.github.io/homepage/index.html" target="_blank" rel="noopener noreferrer" class="font-black text-slate-900 hover:text-amber-600 underline decoration-slate-300 underline-offset-4 transition-colors">2026 智柏數位教育工作室</a>. 版權所有，未經授權請勿轉載。</span>
+            <button type="button" id="footer-line-btn" onclick="openLineQrModal()" class="text-emerald-700 hover:text-emerald-800 font-black underline decoration-emerald-300 underline-offset-4 transition-colors cursor-pointer">客服 LINE：@787ubyzm</button>
+        </div>
+    </footer>
+
+    <!-- LINE QR Code 彈跳視窗 -->
+    <div id="line-qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="closeLineQrModal(event)">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border-2 border-emerald-200 space-y-4 animate-pop" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-slate-900">💬 加入客服 LINE</h3>
+                <button type="button" onclick="closeLineQrModal()" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center transition">✕</button>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-600">請掃描下方 QR Code 加入好友<br><span class="text-emerald-700 font-black">ID：@787ubyzm</span></p>
+            <div class="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border-2 border-emerald-100 shadow-inner flex items-center justify-center">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=https%3A%2F%2Fline.me%2FR%2Fti%2Fp%2F%40787ubyzm" alt="LINE @787ubyzm QR Code" class="w-full h-full object-contain rounded-lg" loading="lazy">
+            </div>
+            <div class="flex flex-col gap-2 pt-1">
+                <a href="https://line.me/R/ti/p/@787ubyzm" target="_blank" rel="noopener noreferrer" class="w-full px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-md transition">
+                    前往 LINE 加入好友
+                </a>
+                <button type="button" onclick="closeLineQrModal()" class="w-full px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-2xl transition text-sm">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 語系狀態與 UI 文案字典 ====================
+        let currentLang = 'zh';
+        let selectedItem = { type: 'stem', index: 0 }; // 預設選中天干「甲」
+        let currentGalleryCat = 'stems';
+        let lastSelectedIdx = null;
+        let lastPraiseIdx = 0;
+
+        const uiText = {
+            zh: {
+                pageTitle: "天干地支探索與小測驗｜六十甲子小達人",
+                brandTitle: "天干地支探索樂園",
+                brandSubtitle: "國小中高年級 • 六十甲子互動百科",
+                navHome: "🎡 干支圓盤",
+                navGallery: "📚 圖鑑學習",
+                navQuiz: "🏆 30題挑戰",
+                fsLabel: "字",
+                fsSmall: "小",
+                fsMedium: "中",
+                fsLarge: "大",
+                heroBadge: "✨ 歡迎來到古老的時間密碼屋",
+                heroTitle: "解開老祖先的「十天干」與「十二地支」，<br class=\"hidden sm:inline\">玩轉 60 年一輪的甲子時鐘！",
+                heroDesc: "古人沒有西元年份和手錶，於是發明了 10 個「天干」和 12 個「地支」，兩兩配對變成 60 個不同的名字來記年、記月、記日，甚至用十二地支來記時辰和生肖喔！點擊下方雙環圓盤探索吧！",
+                heroBtnGallery: "📖 逛逛圖鑑區",
+                heroBtnQuiz: "🎯 開始 30 題挑戰",
+                wheelHeading: "互動干支雙環圓盤",
+                wheelHint: "內圈天干・外圈地支",
+                wheelCenterTitle: "六十甲子",
+                wheelCenterSub: "點我探索",
+                legendWood: "🌿 木（甲・乙・寅・卯）",
+                legendFire: "🔥 火（丙・丁・巳・午）",
+                legendEarth: "⛰️ 土（戊・己・辰戌丑未）",
+                legendMetal: "🪙 金（庚・辛・申・酉）",
+                legendWater: "💧 水（壬・癸・子・亥）",
+                detailLabel: "特色聯想：",
+                exampleLabel: "生活與成語：",
+                songTitle: "干支記憶順口溜",
+                songTagStem: "十天干",
+                songLineStem: "甲乙丙丁戊己庚辛壬癸",
+                songTagBranch: "十二地支",
+                songLineBranch: "子丑寅卯辰巳午未申酉戌亥",
+                songTagGen: "五行相生",
+                songLineGen: "木→火→土→金→水→木",
+                songTip: "💡 10 與 12 的最小公倍數是 60，所以每 60 年會回到同一組天干地支！",
+                calcTitle: "年份干支換算機（你是哪一年出生的？）",
+                calcSubtitle: "輸入任意西元年（例如出生年份或歷史年份），馬上算出對應的天干地支、生肖與五行！",
+                calcInputLabel: "西元年",
+                calcInvalid: "請輸入 1 到 9999 的年份",
+                galleryTitle: "📚 天干地支圖鑑百科",
+                gallerySubtitle: "選擇一個主題，認識十天干、十二地支、五行相生相剋和六十甲子表！",
+                galleryBtns: {
+                    stems: "☀️ 十天干",
+                    branches: "🐾 十二地支",
+                    elements: "🔥 五行相生剋",
+                    jiazi: "📅 六十甲子表"
+                },
+                elementNames: { wood: "木", fire: "火", earth: "土", metal: "金", water: "水" },
+                yinYangNames: { yang: "陽", yin: "陰" },
+                stemBadge: (id) => `天干 • 第 ${id} 個`,
+                branchBadge: (id) => `地支 • 第 ${id} 個`,
+                quizStartTitle: "天干地支大挑戰！",
+                quizStartDesc: "準備好測試你的干支知識了嗎？題目涵蓋順序記憶、十二生肖、古人時辰、五行相生相剋和六十甲子應用喔！",
+                modeAllTitle: "全部 30 題完整挑戰",
+                modeAllDesc: "挑戰最強稱號「超級甲子小博士」",
+                modeQuickTitle: "隨機 10 題快問快答",
+                modeQuickDesc: "輕鬆小試身手，隨時再來一局",
+                qPrefix: "第 ",
+                qSuffix: " 題",
+                qScoreLabel: "得分：",
+                praises: ["🎉 太棒了！完全正確！", "🌟 好厲害！干支小天才！", "👏 答對了！繼續保持！"],
+                wrongTitle: (ans) => `💪 差一點點！正確答案是「${ans}」`,
+                explainPrefix: "💡 解析：",
+                nextBtn: "下一題 ➜",
+                finishBtn: "看我的成績單 🎉",
+                resTitleLabel: "獲得稱號",
+                resCorrectLabel: "答對題數",
+                resScoreLabel: "最終得分",
+                retryPrefix: "🔄 錯題重練 (",
+                retrySuffix: "題)",
+                backStart: "🏠 返回挑戰首頁",
+                wrongReviewTitle: "錯題回顧與解析",
+                yourAnswer: "你的答案：",
+                correctAnswer: "正確答案：",
+                titles: {
+                    s90: "超級甲子小博士",
+                    s75: "干支時光大達人",
+                    s60: "五行學習小尖兵",
+                    s0: "干支萌新探險家"
+                },
+                genTitle: "🌱 五行相生（互相幫忙）",
+                genDesc: "五種元素會一個幫助一個、生生不息喔！",
+                keTitle: "⚡ 五行相剋（互相制衡）",
+                keDesc: "就像大自然一樣，每種力量都有能管住它的對手，保持平衡！",
+                jiaziTipTitle: "📖 為什麼剛好是 60 個，不是 120 個？",
+                jiaziTipDesc: "因為「陽干只配陽支、陰干只配陰支」！從甲子開始一格一格往後配，10 和 12 的最小公倍數是 60，所以走 60 次就會完美回到「甲子」囉！（標示黃框的年份是目前西元年換算後的對應組合）"
+            },
+            en: {
+                pageTitle: "Heavenly Stems & Earthly Branches Explorer & Quiz",
+                brandTitle: "Stems & Branches Park",
+                brandSubtitle: "Kids' Interactive Guide to the 60-Year Cycle",
+                navHome: "🎡 Wheel",
+                navGallery: "📚 Gallery",
+                navQuiz: "🏆 30-Q Quiz",
+                fsLabel: "Size",
+                fsSmall: "S",
+                fsMedium: "M",
+                fsLarge: "L",
+                heroBadge: "✨ Welcome to the Ancient Time Code Room",
+                heroTitle: "Explore the 10 Heavenly Stems & 12 Earthly Branches,<br class=\"hidden sm:inline\">Master the 60-Year Ganzhi Clock!",
+                heroDesc: "Before modern calendars and watches, ancient people paired 10 Stems with 12 Branches to form a 60-year cycle (Jiazi), track hours of the day, and link each year to a zodiac animal! Tap the dual-ring wheel below to explore.",
+                heroBtnGallery: "📖 Browse Gallery",
+                heroBtnQuiz: "🎯 Start 30-Q Quiz",
+                wheelHeading: "Interactive Dual-Ring Ganzhi Wheel",
+                wheelHint: "Inner: Stems • Outer: Branches",
+                wheelCenterTitle: "60 Cycle",
+                wheelCenterSub: "Explore",
+                legendWood: "🌿 Wood",
+                legendFire: "🔥 Fire",
+                legendEarth: "⛰️ Earth",
+                legendMetal: "🪙 Metal",
+                legendWater: "💧 Water",
+                detailLabel: "Fun Association: ",
+                exampleLabel: "Life & Sayings: ",
+                songTitle: "Memory Cheatsheet",
+                songTagStem: "10 Stems",
+                songLineStem: "Jiǎ · Yǐ · Bǐng · Dīng · Wù · Jǐ · Gēng · Xīn · Rén · Guǐ",
+                songTagBranch: "12 Branches",
+                songLineBranch: "Zǐ · Chǒu · Yín · Mǎo · Chén · Sì · Wǔ · Wèi · Shēn · Yǒu · Xū · Hài",
+                songTagGen: "Generating",
+                songLineGen: "Wood → Fire → Earth → Metal → Water",
+                songTip: "💡 The least common multiple of 10 and 12 is 60—so the exact pair repeats every 60 years!",
+                calcTitle: "Year-to-Ganzhi Converter (Which Year Were You Born?)",
+                calcSubtitle: "Enter any year (birth year or famous historical year) to find its Stem, Branch, Zodiac, and Element!",
+                calcInputLabel: "Year",
+                calcInvalid: "Please enter a year between 1 and 9999",
+                galleryTitle: "📚 Stems & Branches Gallery",
+                gallerySubtitle: "Choose a tab to explore the 10 Stems, 12 Branches, Five Elements, and 60 Jiazi Chart!",
+                galleryBtns: {
+                    stems: "☀️ 10 Stems",
+                    branches: "🐾 12 Branches",
+                    elements: "🔥 5 Elements",
+                    jiazi: "📅 60 Jiazi"
+                },
+                elementNames: { wood: "Wood", fire: "Fire", earth: "Earth", metal: "Metal", water: "Water" },
+                yinYangNames: { yang: "Yang", yin: "Yin" },
+                stemBadge: (id) => `Stem #${id} of 10`,
+                branchBadge: (id) => `Branch #${id} of 12`,
+                quizStartTitle: "Stems & Branches Challenge!",
+                quizStartDesc: "Test your knowledge of order, zodiac animals, traditional double-hours, Five Elements, and the 60-year cycle!",
+                modeAllTitle: "Full 30-Question Challenge",
+                modeAllDesc: "Aim for the top title: Jiazi Grandmaster",
+                modeQuickTitle: "Quick 10-Question Quiz",
+                modeQuickDesc: "A fun, fast warm-up anytime",
+                qPrefix: "Q ",
+                qSuffix: "",
+                qScoreLabel: "Score: ",
+                praises: ["🎉 Awesome! Spot on!", "🌟 Amazing! Time Code Genius!", "👏 Correct! Keep it up!"],
+                wrongTitle: (ans) => `💪 Almost! The correct answer is "${ans}"`,
+                explainPrefix: "💡 Fun Fact: ",
+                nextBtn: "Next ➜",
+                finishBtn: "See My Results 🎉",
+                resTitleLabel: "Title Earned",
+                resCorrectLabel: "Correct",
+                resScoreLabel: "Final Score",
+                retryPrefix: "🔄 Retry Wrong (",
+                retrySuffix: ")",
+                backStart: "🏠 Back to Quiz Home",
+                wrongReviewTitle: "Review Missed Questions",
+                yourAnswer: "Your answer: ",
+                correctAnswer: "Correct answer: ",
+                titles: {
+                    s90: "Jiazi Grandmaster",
+                    s75: "Time Code Pro",
+                    s60: "Five Elements Scout",
+                    s0: "Curious Rookie"
+                },
+                genTitle: "🌱 Generating Cycle (Helping Each Other)",
+                genDesc: "Each element nourishes and creates the next in an endless circle!",
+                keTitle: "⚡ Overcoming Cycle (Keeping Balance)",
+                keDesc: "Like nature itself, every element keeps another in check for harmony!",
+                jiaziTipTitle: "📖 Why 60 Pairs Instead of 120?",
+                jiaziTipDesc: "Yang Stems only pair with Yang Branches, and Yin Stems only pair with Yin Branches! The LCM of 10 and 12 is 60, so after 60 steps you return right back to Jiǎ-Zǐ (甲子)."
+            }
+        };
+
+        // ==================== 五行色彩設定 ====================
+        const elementStyles = {
+            wood:  { bg: "bg-emerald-50", border: "border-emerald-200", badge: "bg-emerald-100 text-emerald-800", accent: "text-emerald-700", iconBg: "bg-emerald-100/80", hex: "#16a34a", lightHex: "#dcfce7", chip: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+            fire:  { bg: "bg-rose-50", border: "border-rose-200", badge: "bg-rose-100 text-rose-800", accent: "text-rose-700", iconBg: "bg-rose-100/80", hex: "#e11d48", lightHex: "#ffe4e6", chip: "bg-rose-100 text-rose-800 border-rose-200" },
+            earth: { bg: "bg-amber-50", border: "border-amber-200", badge: "bg-amber-100 text-amber-800", accent: "text-amber-700", iconBg: "bg-amber-100/80", hex: "#d97706", lightHex: "#fef3c7", chip: "bg-amber-100 text-amber-800 border-amber-200" },
+            metal: { bg: "bg-slate-100", border: "border-slate-300", badge: "bg-slate-200 text-slate-800", accent: "text-slate-700", iconBg: "bg-slate-200/80", hex: "#475569", lightHex: "#e2e8f0", chip: "bg-slate-200 text-slate-800 border-slate-300" },
+            water: { bg: "bg-sky-50", border: "border-sky-200", badge: "bg-sky-100 text-sky-800", accent: "text-sky-700", iconBg: "bg-sky-100/80", hex: "#0284c7", lightHex: "#e0f2fe", chip: "bg-sky-100 text-sky-800 border-sky-200" }
+        };
+
+        // ==================== 十天干資料庫 ====================
+        const stemsData = [
+            { id: 1, char: "甲", reading: "ㄐㄧㄚˇ (jiǎ)", element: "wood", yy: "yang", dir: "東方", emoji: "🌳", tag: "參天大樹，向上生長",
+              desc: "「甲」是十天干的第一名，像一顆破殼而出的種子，充滿活力地長成高大的樹木！", detail: "代表勇敢、領袖氣質，也常拿來當作「第一名、最好的」代號。", example: "甲等、甲骨文、甲午戰爭、花甲之年",
+              en: { name: "Jiǎ", dir: "East", tag: "Tall forest tree", desc: "The 1st Heavenly Stem—like a strong seed sprouting into a towering tree!", detail: "Symbolizes leadership, fresh starts, and being #1.", example: "Grade A (甲等), Jiawu War (1894)" } },
+            { id: 2, char: "乙", reading: "ㄧˇ (yǐ)", element: "wood", yy: "yin", dir: "東方", emoji: "🌿", tag: "柔美花草，彎曲堅韌",
+              desc: "「乙」像柔軟的藤蔓與花草，雖然細細的，但風吹雨打都不容易折斷喔！", detail: "象徵溫柔、適應力強與生命力旺盛。", example: "乙等、乙巳蛇年、甲乙丙丁",
+              en: { name: "Yǐ", dir: "East", tag: "Flexible vines & grass", desc: "The 2nd Stem—like tender vines and flowers that bend in the wind without breaking.", detail: "Symbolizes flexibility, grace, and quiet strength.", example: "Second rank (乙等), Year of the Wood Snake (2025)" } },
+            { id: 3, char: "丙", reading: "ㄅㄧㄥˇ (bǐng)", element: "fire", yy: "yang", dir: "南方", emoji: "☀️", tag: "燦爛太陽，熱情發光",
+              desc: "「丙」像高掛在天空的太陽，光芒萬丈、溫暖大地，給萬物帶來滿滿能量！", detail: "代表光明、開朗、大方與熱情。", example: "丙午馬年（2026 年）、丙等",
+              en: { name: "Bǐng", dir: "South", tag: "Blazing sunshine", desc: "The 3rd Stem—like the bright midday Sun shining warmth across the world!", detail: "Symbolizes energy, brightness, and generosity.", example: "Year of the Fire Horse (2026)" } },
+            { id: 4, char: "丁", reading: "ㄉㄧㄥ (dīng)", element: "fire", yy: "yin", dir: "南方", emoji: "🕯️", tag: "溫暖燭火，照亮黑夜",
+              desc: "「丁」像柔和的燈火或蠟燭火焰，雖然小巧，卻能在黑暗中為我們帶來希望與溫暖。", detail: "象徵細膩、專注與照亮他人。", example: "園丁、庖丁解牛、丁香花",
+              en: { name: "Dīng", dir: "South", tag: "Gentle candlelight", desc: "The 4th Stem—like a warm lantern or candle glowing softly in the night.", detail: "Symbolizes focus, warmth, and quiet brilliance.", example: "Gardener (園丁), Cook Ding story" } },
+            { id: 5, char: "戊", reading: "ㄨˋ (wù)", element: "earth", yy: "yang", dir: "中央", emoji: "⛰️", tag: "巍峨高山，穩如泰山",
+              desc: "「戊」像厚實寬廣的高山與大地，默默地支撐著世間萬物，非常可靠！", detail: "代表誠實、穩定、守信用與包容力。", example: "戊戌變法（1898 年）",
+              en: { name: "Wù", dir: "Center", tag: "Solid mountain earth", desc: "The 5th Stem—like a mighty mountain standing steady and strong through time.", detail: "Symbolizes reliability, stability, and trust.", example: "Hundred Days' Reform (戊戌變法, 1898)" } },
+            { id: 6, char: "己", reading: "ㄐㄧˇ (jǐ)", element: "earth", yy: "yin", dir: "中央", emoji: "🌾", tag: "肥沃田園，孕育希望",
+              desc: "「己」像鬆軟肥沃的農田泥土，只要播下種子，就能長出香噴噴的稻米和蔬果！", detail: "象徵細心、滋養他人與圓融好相處。", example: "己亥豬年、知己、自己",
+              en: { name: "Jǐ", dir: "Center", tag: "Fertile garden soil", desc: "The 6th Stem—like rich farm soil ready to nurture seeds into crops.", detail: "Symbolizes care, patience, and nourishment.", example: "Close friend (知己), Year of the Earth Pig (2019)" } },
+            { id: 7, char: "庚", reading: "ㄍㄥ (gēng)", element: "metal", yy: "yang", dir: "西方", emoji: "⚔️", tag: "堅硬鋼鐵，果斷勇敢",
+              desc: "「庚」像剛開採出來、堅固無比的金屬與寶劍，做事乾脆俐落、不拖泥帶水！", detail: "代表正義感、剛強與勇於挑戰。", example: "庚子年（2020 年）、同庚（同年出生）",
+              en: { name: "Gēng", dir: "West", tag: "Strong forged metal", desc: "The 7th Stem—like sturdy steel or a gleaming sword, bold and decisive!", detail: "Symbolizes courage, fairness, and determination.", example: "Year of the Metal Rat (2020)" } },
+            { id: 8, char: "辛", reading: "ㄒㄧㄣ (xīn)", element: "metal", yy: "yin", dir: "西方", emoji: "💎", tag: "閃亮珠寶，精緻耀眼",
+              desc: "「辛」像經過仔細打磨的鑽石與銀飾，雖然曾經辛苦，但最後閃耀出迷人光芒！", detail: "象徵聰明靈巧、重視細節與美感。", example: "辛亥革命（1911 年）、辛苦",
+              en: { name: "Xīn", dir: "West", tag: "Polished jewelry & gems", desc: "The 8th Stem—like a sparkling gem carefully shaped into beauty.", detail: "Symbolizes precision, elegance, and perseverance.", example: "Xinhai Revolution (1911)" } },
+            { id: 9, char: "壬", reading: "ㄖㄣˊ (rén)", element: "water", yy: "yang", dir: "北方", emoji: "🌊", tag: "奔騰江海，寬廣自由",
+              desc: "「壬」像奔流入海的大江與壯闊海洋，充滿智慧與力量，能包容萬物！", detail: "代表聰明靈活、胸襟開闊與行動力。", example: "壬寅虎年（2022 年）",
+              en: { name: "Rén", dir: "North", tag: "Flowing rivers & ocean", desc: "The 9th Stem—like wide rivers rushing freely toward the great ocean!", detail: "Symbolizes wisdom, freedom, and adaptability.", example: "Year of the Water Tiger (2022)" } },
+            { id: 10, char: "癸", reading: "ㄍㄨㄟˇ (guǐ)", element: "water", yy: "yin", dir: "北方", emoji: "💧", tag: "晶瑩雨露，潤物無聲",
+              desc: "「癸」是十天干的最後一位，像清晨溫柔的露水和小雨，安靜地滋潤著大地。", detail: "象徵溫柔敏感、想像力豐富與深思熟慮。", example: "癸卯兔年（2023 年）",
+              en: { name: "Guǐ", dir: "North", tag: "Soft rain & morning dew", desc: "The 10th and final Stem—like gentle dewdrops quietly nourishing the earth.", detail: "Symbolizes imagination, kindness, and calm thought.", example: "Year of the Water Rabbit (2023)" } }
+        ];
+
+        // ==================== 十二地支資料庫 ====================
+        const branchesData = [
+            { id: 1, char: "子", reading: "ㄗˇ (zǐ)", element: "water", yy: "yang", zodiac: "鼠", emoji: "🐭", time: "23:00–01:00", hourName: "半夜子時", month: "農曆十一月", tag: "夜半新生，機靈聰明",
+              desc: "「子」是十二地支的第一位，古人認為半夜 11 點到凌晨 1 點是新的一天開始，也是老鼠最活躍的時間喔！", detail: "代表開始與新生，古時候說「子夜」就是半夜。", example: "甲子年、子夜、子孫滿堂",
+              en: { name: "Zǐ", zodiac: "Rat", hourName: "Midnight", month: "11th Lunar Month", tag: "New day begins", desc: "The 1st Branch! Ancient people counted 11 PM–1 AM as the start of a fresh day, when clever rats scurry about.", detail: "Represents new beginnings and quick thinking.", example: "Jiǎ-Zǐ (first pair of the 60 cycle)" } },
+            { id: 2, char: "丑", reading: "ㄔㄡˇ (chǒu)", element: "earth", yy: "yin", zodiac: "牛", emoji: "🐮", time: "01:00–03:00", hourName: "凌晨丑時", month: "農曆十二月", tag: "牛兒反芻，踏實勤勞",
+              desc: "凌晨 1 點到 3 點，勤勞的牛兒還在靜靜反芻消化草料，準備天亮後下田耕作！", detail: "代表腳踏實地、耐心與默默努力。", example: "丑時、辛丑牛年（2021 年）",
+              en: { name: "Chǒu", zodiac: "Ox", hourName: "Late Night", month: "12th Lunar Month", tag: "Steady & hardworking", desc: "Between 1 AM and 3 AM, oxen calmly chew their cud to rest up for farm work.", detail: "Represents patience, strength, and dependability.", example: "Year of the Metal Ox (2021)" } },
+            { id: 3, char: "寅", reading: "ㄧㄣˊ (yín)", element: "wood", yy: "yang", zodiac: "虎", emoji: "🐯", time: "03:00–05:00", hourName: "黎明寅時", month: "農曆正月", tag: "天色微亮，猛虎精神",
+              desc: "凌晨 3 點到 5 點，天邊準備泛起魚肚白，這時候的老虎最威風、最有精神呢！", detail: "象徵勇氣、活力與一年的開春正月。", example: "寅吃卯糧、壬寅虎年（2022 年）",
+              en: { name: "Yín", zodiac: "Tiger", hourName: "Early Dawn", month: "1st Lunar Month", tag: "Brave awakening", desc: "From 3 AM to 5 AM, right before sunrise, mighty tigers are fierce and wide awake!", detail: "Represents bravery, energy, and the first lunar month.", example: "Year of the Water Tiger (2022)" } },
+            { id: 4, char: "卯", reading: "ㄇㄠˇ (mǎo)", element: "wood", yy: "yin", zodiac: "兔", emoji: "🐰", time: "05:00–07:00", hourName: "清晨卯時", month: "農曆二月", tag: "日出東方，玉兔出沒",
+              desc: "早上 5 點到 7 點太陽慢慢升起，沾滿露水的小草正是小白兔吃早餐的快樂時刻！", detail: "古代官員早上 7 點上班點名就叫「點卯」。", example: "卯足全力、點卯、癸卯兔年（2023 年）",
+              en: { name: "Mǎo", zodiac: "Rabbit", hourName: "Sunrise", month: "2nd Lunar Month", tag: "Morning light & bunnies", desc: "From 5 AM to 7 AM the sun rises over dewy grass—breakfast time for rabbits!", detail: "Ancient officials even had morning roll call called 'Mǎo check-in.'", example: "Year of the Water Rabbit (2023)" } },
+            { id: 5, char: "辰", reading: "ㄔㄣˊ (chén)", element: "earth", yy: "yang", zodiac: "龍", emoji: "🐲", time: "07:00–09:00", hourName: "早晨辰時", month: "農曆三月", tag: "騰雲駕霧，朝氣蓬勃",
+              desc: "早上 7 點到 9 點，霧氣繚繞在天空，正是傳說中的神龍飛翔、小朋友上學的活力時段！", detail: "「時辰」這個詞就是從地支來的；一天有 12 個時辰。", example: "良辰吉日、甲辰龍年（2024 年）",
+              en: { name: "Chén", zodiac: "Dragon", hourName: "Morning", month: "3rd Lunar Month", tag: "Soaring dragon energy", desc: "Between 7 AM and 9 AM, morning mists drift like flying dragons—just when kids head to school!", detail: "Gives us the Chinese word for 'double-hour' (時辰).", example: "Year of the Wood Dragon (2024)" } },
+            { id: 6, char: "巳", reading: "ㄙˋ (sì)", element: "fire", yy: "yin", zodiac: "蛇", emoji: "🐍", time: "09:00–11:00", hourName: "上午巳時", month: "農曆四月", tag: "陽光暖和，靈巧敏捷",
+              desc: "早上 9 點到 11 點太陽暖呼呼的，喜歡溫暖的蛇兒會鑽出來曬太陽、溜達溜達。", detail: "「巳」寫起來要特別注意：封口到底才是巳（已、己、巳三胞胎！）", example: "乙巳蛇年（2025 年）、上巳節",
+              en: { name: "Sì", zodiac: "Snake", hourName: "Late Morning", month: "4th Lunar Month", tag: "Warm sun & agility", desc: "From 9 AM to 11 AM the morning sun warms up, bringing clever snakes out to bask.", detail: "Fun tip: watch how 巳 looks similar to 己 and 已!", example: "Year of the Wood Snake (2025)" } },
+            { id: 7, char: "午", reading: "ㄨˇ (wǔ)", element: "fire", yy: "yang", zodiac: "馬", emoji: "🐴", time: "11:00–13:00", hourName: "正午午時", month: "農曆五月", tag: "日中正午，駿馬奔馳",
+              desc: "中午 11 點到下午 1 點是一天太陽最大、陽氣最盛的時候，就像奔跑的駿馬一樣充滿熱情！", detail: "中午吃飯休息的「午飯、午睡」和「中午」，都用這個午字喔！", example: "中午、午休、丙午馬年（2026 年）",
+              en: { name: "Wǔ", zodiac: "Horse", hourName: "Noon", month: "5th Lunar Month", tag: "Peak sunshine & speed", desc: "From 11 AM to 1 PM the Sun sits highest in the sky, full of fiery energy like a galloping horse!", detail: "That's why 'noon' (中午) and 'nap' (午睡) use this character!", example: "Year of the Fire Horse (2026)" } },
+            { id: 8, char: "未", reading: "ㄨㄟˋ (wèi)", element: "earth", yy: "yin", zodiac: "羊", emoji: "🐑", time: "13:00–15:00", hourName: "午後未時", month: "農曆六月", tag: "午後時光，溫順悠閒",
+              desc: "下午 1 點到 3 點，太陽開始微微西斜，羊群在草原上悠閒地吃著青草，好舒服呀！", detail: "「未」代表下午，也常跟未來、枝葉茂盛聯想在一起。", example: "未時、丁未羊年（2027 年）",
+              en: { name: "Wèi", zodiac: "Goat", hourName: "Early Afternoon", month: "6th Lunar Month", tag: "Calm & gentle meadow", desc: "From 1 PM to 3 PM, flocks of goats happily graze under the warm afternoon sky.", detail: "Represents gentleness, comfort, and abundance.", example: "Year of the Fire Goat (2027)" } },
+            { id: 9, char: "申", reading: "ㄕㄣ (shēn)", element: "metal", yy: "yang", zodiac: "猴", emoji: "🐵", time: "15:00–17:00", hourName: "傍晚申時", month: "農曆七月", tag: "活潑靈動，調皮聰明",
+              desc: "下午 3 點到 5 點氣溫稍涼，活潑愛玩的小猴子在樹林裡跳來跳去、唧唧叫呢！", detail: "西遊記裡聰明又調皮的「孫悟空」就是猴子的代表。", example: "申時、戊申猴年（2028 年）",
+              en: { name: "Shēn", zodiac: "Monkey", hourName: "Late Afternoon", month: "7th Lunar Month", tag: "Playful & clever", desc: "Between 3 PM and 5 PM, lively monkeys swing through cool forest trees!", detail: "Reminds us of the clever Monkey King from classic stories.", example: "Year of the Earth Monkey (2028)" } },
+            { id: 10, char: "酉", reading: "ㄧㄡˇ (yǒu)", element: "metal", yy: "yin", zodiac: "雞", emoji: "🐔", time: "17:00–19:00", hourName: "黃昏酉時", month: "農曆八月", tag: "日落歸巢，守時負責",
+              desc: "傍晚 5 點到 7 點太陽下山了，公雞母雞排排走準備回雞窩睡覺囉！", detail: "古時候把黃昏太陽西下的時刻叫做「日入」，也是晚餐時間。", example: "酉時、己酉雞年（2029 年）",
+              en: { name: "Yǒu", zodiac: "Rooster", hourName: "Sunset", month: "8th Lunar Month", tag: "Heading home at dusk", desc: "From 5 PM to 7 PM, as the sun sets, roosters and hens march back to their coop!", detail: "Represents punctuality and family dinner time.", example: "Year of the Earth Rooster (2029)" } },
+            { id: 11, char: "戌", reading: "ㄒㄩ (xū)", element: "earth", yy: "yang", zodiac: "狗", emoji: "🐶", time: "19:00–21:00", hourName: "夜晚戌時", month: "農曆九月", tag: "忠誠守夜，保護家人",
+              desc: "晚上 7 點到 9 點天黑了，忠心耿耿的狗狗豎起耳朵在家門口幫忙看家！", detail: "記得分辨：戊（中空）、戌（一橫）、戍（一點）！", example: "戌時、庚戌狗年（2030 年）",
+              en: { name: "Xū", zodiac: "Dog", hourName: "Evening", month: "9th Lunar Month", tag: "Loyal night guardian", desc: "Between 7 PM and 9 PM, faithful dogs keep watch outside every quiet home.", detail: "Represents loyalty, friendship, and protection.", example: "Year of the Metal Dog (2030)" } },
+            { id: 12, char: "亥", reading: "ㄏㄞˋ (hài)", element: "water", yy: "yin", zodiac: "豬", emoji: "🐷", time: "21:00–23:00", hourName: "深夜亥時", month: "農曆十月", tag: "萬籟俱寂，安心好眠",
+              desc: "晚上 9 點到 11 點，小豬呼呼大睡，小朋友也要準備刷牙上床睡覺，迎接明天囉！", detail: "「亥」是十二地支最後一個，古人稱為「人定」時分。", example: "辛亥革命（1911 年）、辛亥豬年（2031 年）",
+              en: { name: "Hài", zodiac: "Pig", hourName: "Bedtime", month: "10th Lunar Month", tag: "Peaceful rest", desc: "From 9 PM to 11 PM, pigs snooze soundly—time for kids to brush their teeth and sleep too!", detail: "The 12th and final Earthly Branch of the daily cycle.", example: "Xinhai Revolution (1911)" } }
+        ];
+
+        // ==================== 五行相生相剋資料 ====================
+        const fiveElementsData = {
+            gen: [
+                { from: "wood", to: "fire", icon: "🌿→🔥", title: "木生火", desc: "木材可以燃燒，生出溫暖的火焰。", enTitle: "Wood feeds Fire", enDesc: "Dry wood burns to create warm, bright flames." },
+                { from: "fire", to: "earth", icon: "🔥→⛰️", title: "火生土", desc: "東西燒完會變成灰燼，回到泥土裡變成養分。", enTitle: "Fire creates Earth", enDesc: "Flames turn wood into rich ash that becomes soil." },
+                { from: "earth", to: "metal", icon: "⛰️→🪙", title: "土生金", desc: "金、銀、鐵等金屬礦產，都藏在大地山土裡面。", enTitle: "Earth bears Metal", enDesc: "Metals and shiny ores are mined from deep underground." },
+                { from: "metal", to: "water", icon: "🪙→💧", title: "金生水", desc: "冰冷的金屬表面會凝結出露珠，就像生出水一樣。", enTitle: "Metal collects Water", enDesc: "Cool metal condenses moisture into glistening droplets." },
+                { from: "water", to: "wood", icon: "💧→🌿", title: "水生木", desc: "雨水澆灌大樹和小草，讓植物健康長大。", enTitle: "Water nourishes Wood", enDesc: "Rainwater helps trees and flowers grow tall and green." }
+            ],
+            ke: [
+                { from: "wood", to: "earth", icon: "🌿⚡⛰️", title: "木剋土", desc: "大樹的根會深深抓進泥土，破土而出！", enTitle: "Wood parts Earth", enDesc: "Tree roots break through soil and hold it tightly." },
+                { from: "earth", to: "water", icon: "⛰️⚡💧", title: "土剋水", desc: "土堆成的堤防和水壩，可以擋住大水。", enTitle: "Earth blocks Water", enDesc: "Earthen dams and banks keep rushing rivers in place." },
+                { from: "water", to: "fire", icon: "💧⚡🔥", title: "水剋火", desc: "水可以把熊熊燃燒的火焰澆熄！", enTitle: "Water puts out Fire", enDesc: "Splashing water cools and extinguishes blazing fire." },
+                { from: "fire", to: "metal", icon: "🔥⚡🪙", title: "火剋金", desc: "高溫烈火可以把堅硬的金屬熔化塑形。", enTitle: "Fire melts Metal", enDesc: "Intense heat melts hard metal to forge new shapes." },
+                { from: "metal", to: "wood", icon: "🪙⚡🌿", title: "金剋木", desc: "金屬做成的斧頭和剪刀，可以砍伐與修剪樹木。", enTitle: "Metal cuts Wood", enDesc: "Sharp metal axes and shears trim and chop wood." }
+            ]
+        };
+
+        // ==================== 完整 30 題精選測驗題庫 ====================
+        const quizDatabase = [
+            // 順序與基礎知識 (6題)
+            { cat: "順序與基礎", q: "「天干」總共有幾個字？", opts: ["8 個", "10 個", "12 個", "24 個"], ans: 1, exp: "十天干共有 10 個：甲、乙、丙、丁、戊、己、庚、辛、壬、癸。",
+              en: { cat: "Basics & Order", q: "How many Heavenly Stems (天干) are there in total?", opts: ["8", "10", "12", "24"], exp: "There are 10 Heavenly Stems: Jiǎ, Yǐ, Bǐng, Dīng, Wù, Jǐ, Gēng, Xīn, Rén, and Guǐ." } },
+            { cat: "順序與基礎", q: "「地支」總共有幾個字？", opts: ["6 個", "10 個", "12 個", "60 個"], ans: 2, exp: "十二地支共有 12 個：子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥，剛好對應十二生肖！",
+              en: { cat: "Basics & Order", q: "How many Earthly Branches (地支) are there in total?", opts: ["6", "10", "12", "60"], exp: "There are 12 Earthly Branches, matching the 12 zodiac animals and 12 double-hours of a day." } },
+            { cat: "順序與基礎", q: "十天干中的「第一個」字是哪一個？", opts: ["子", "甲", "丙", "癸"], ans: 1, exp: "「甲」是十天干之首，常常被用來代表第一名或開始（例如甲等）。",
+              en: { cat: "Basics & Order", q: "Which character is the FIRST Heavenly Stem?", opts: ["子 (Zǐ)", "甲 (Jiǎ)", "丙 (Bǐng)", "癸 (Guǐ)"], exp: "甲 (Jiǎ) is the very first Heavenly Stem and often means #1 or 'top rank'!" } },
+            { cat: "順序與基礎", q: "十天干中的「最後一個」字是哪一個？", opts: ["亥", "壬", "癸", "庚"], ans: 2, exp: "「癸」（讀作ㄍㄨㄟˇ）是十天干的最後一個字。",
+              en: { cat: "Basics & Order", q: "Which character is the LAST Heavenly Stem?", opts: ["亥 (Hài)", "壬 (Rén)", "癸 (Guǐ)", "庚 (Gēng)"], exp: "癸 (Guǐ) is the 10th and final Heavenly Stem." } },
+            { cat: "順序與基礎", q: "十二地支依序是「子丑寅卯辰巳午未申酉戌亥」，最後一個地支是哪一個？", opts: ["戌", "癸", "亥", "子"], ans: 2, exp: "十二地支最後一個是「亥」，對應的生肖是「豬」。",
+              en: { cat: "Basics & Order", q: "Which character is the LAST Earthly Branch?", opts: ["戌 (Xū)", "癸 (Guǐ)", "亥 (Hài)", "子 (Zǐ)"], exp: "亥 (Hài) is the 12th and final Earthly Branch, linked to the Pig." } },
+            { cat: "順序與基礎", q: "天干「甲乙丙丁＿＿＿＿庚辛壬癸」，請問空格裡依序是哪兩個字？", opts: ["戊己", "辰巳", "壬癸", "戌亥"], ans: 0, exp: "十天干完整順序為：甲、乙、丙、丁、戊、己、庚、辛、壬、癸。",
+              en: { cat: "Basics & Order", q: "Which pair fills the blank in the 10 Stems: Jiǎ, Yǐ, Bǐng, Dīng, ____, Gēng, Xīn, Rén, Guǐ?", opts: ["Wù, Jǐ (戊己)", "Chén, Sì (辰巳)", "Rén, Guǐ (壬癸)", "Xū, Hài (戌亥)"], exp: "The middle two Heavenly Stems are Wù (戊) and Jǐ (己), both belonging to Earth." } },
+
+            // 十二生肖配對 (6題)
+            { cat: "十二生肖", q: "地支中的「子」對應哪一種生肖動物？", opts: ["牛", "鼠", "龍", "豬"], ans: 1, exp: "「子鼠」排在十二生肖的第一位，半夜子時正是老鼠最活躍的時段。",
+              en: { cat: "Zodiac", q: "Which zodiac animal pairs with the 1st Branch, 子 (Zǐ)?", opts: ["Ox", "Rat", "Dragon", "Pig"], exp: "The Rat (子鼠) leads the 12 zodiac animals!" } },
+            { cat: "十二生肖", q: "地支中的「午」對應哪一種生肖動物？", opts: ["羊", "馬", "雞", "蛇"], ans: 1, exp: "「午馬」對應正午時段，象徵充滿活力的駿馬。",
+              en: { cat: "Zodiac", q: "Which zodiac animal pairs with the Branch 午 (Wǔ)?", opts: ["Goat", "Horse", "Rooster", "Snake"], exp: "午 (Wǔ) is paired with the Horse (午馬), full of midday sunshine energy!" } },
+            { cat: "十二生肖", q: "2024 年是「甲辰年」，這一年是什麼生肖年？", opts: ["兔年", "龍年", "蛇年", "虎年"], ans: 1, exp: "地支「辰」對應的生肖是「龍」，所以甲辰年就是龍年喔！",
+              en: { cat: "Zodiac", q: "2024 is the year of 甲辰 (Jiǎ-Chén). Which zodiac animal is it?", opts: ["Rabbit", "Dragon", "Snake", "Tiger"], exp: "辰 (Chén) is the Dragon, so 2024 is the Year of the Wood Dragon!" } },
+            { cat: "十二生肖", q: "「巳」這個地支對應的是哪一種動物？", opts: ["蛇", "虎", "猴", "狗"], ans: 0, exp: "十二地支「寅虎、卯兔、辰龍、巳蛇」，所以「巳」代表蛇。",
+              en: { cat: "Zodiac", q: "Which zodiac animal belongs to 巳 (Sì)?", opts: ["Snake", "Tiger", "Monkey", "Dog"], exp: "巳 (Sì) pairs with the Snake, following Tiger, Rabbit, and Dragon!" } },
+            { cat: "十二生肖", q: "「辛亥革命」發生在 1911 年，請問地支「亥」對應哪一種生肖？", opts: ["狗", "雞", "豬", "鼠"], ans: 2, exp: "「亥豬」是十二生肖的最後一位，因此辛亥年也是豬年。",
+              en: { cat: "Zodiac", q: "The Xinhai Revolution happened in 1911 (辛亥). Which animal is 亥 (Hài)?", opts: ["Dog", "Rooster", "Pig", "Rat"], exp: "亥 (Hài) is the Pig, the 12th and final zodiac animal." } },
+            { cat: "十二生肖", q: "下列哪一組地支與生肖的配對是「正確」的？", opts: ["丑—虎", "卯—兔", "申—狗", "酉—羊"], ans: 1, exp: "正確配對為：丑—牛、卯—兔、申—猴、酉—雞。",
+              en: { cat: "Zodiac", q: "Which Branch-to-Animal match is CORRECT?", opts: ["Chǒu — Tiger", "Mǎo — Rabbit", "Shēn — Dog", "Yǒu — Goat"], exp: "The correct matches are Chǒu–Ox, Mǎo–Rabbit, Shēn–Monkey, and Yǒu–Rooster." } },
+
+            // 古人時辰 (6題)
+            { cat: "古人時辰", q: "古代一天分成 12 個「時辰」，請問 1 個時辰等於現代的幾小時？", opts: ["1 小時", "2 小時", "3 小時", "4 小時"], ans: 1, exp: "一天有 24 小時，平均分成 12 個時辰，所以每個時辰剛好是 2 小時！",
+              en: { cat: "Double-Hours", q: "An ancient day has 12 double-hours (時辰). How many modern hours is ONE 時辰?", opts: ["1 hour", "2 hours", "3 hours", "4 hours"], exp: "24 hours divided by 12 branches equals 2 hours per 時辰!" } },
+            { cat: "古人時辰", q: "半夜 23:00 到凌晨 01:00 是哪一個時辰？", opts: ["午時", "子時", "亥時", "卯時"], ans: 1, exp: "「子時」是一天中第一個時辰，從晚上 11 點開始到半夜 1 點。",
+              en: { cat: "Double-Hours", q: "Which branch marks the midnight hours from 11:00 PM to 1:00 AM?", opts: ["Wǔ (午)", "Zǐ (子)", "Hài (亥)", "Mǎo (卯)"], exp: "Zǐ (子時) starts the ancient clock at midnight (23:00–01:00)." } },
+            { cat: "古人時辰", q: "我們平常說的「中午」、「午飯」、「午睡」，和哪一個時辰有關？", opts: ["子時", "卯時", "午時", "酉時"], ans: 2, exp: "「午時」是指中午 11:00 到下午 13:00，太陽正高掛在天空的時刻！",
+              en: { cat: "Double-Hours", q: "Which time branch gives Chinese its words for noon (中午) and nap (午睡)?", opts: ["Zǐ (子時)", "Mǎo (卯時)", "Wǔ (午時)", "Yǒu (酉時)"], exp: "Wǔ (午時) runs from 11:00 AM to 1:00 PM—the brightest peak of the day!" } },
+            { cat: "古人時辰", q: "早上 07:00 到 09:00 小朋友上學的時候，是哪一個時辰？", opts: ["寅時", "卯時", "辰時", "巳時"], ans: 2, exp: "辰時是 07:00–09:00，正是朝氣蓬勃的早晨！",
+              en: { cat: "Double-Hours", q: "When kids head to school between 7:00 AM and 9:00 AM, which branch hour is it?", opts: ["Yín (寅)", "Mǎo (卯)", "Chén (辰)", "Sì (巳)"], exp: "Chén (辰時, the Dragon hour) runs from 7:00 AM to 9:00 AM." } },
+            { cat: "古人時辰", q: "古代官員早上 5 到 7 點起床上班點名，稱為「點卯」。請問卯時是指幾點？", opts: ["03:00–05:00", "05:00–07:00", "09:00–11:00", "17:00–19:00"], ans: 1, exp: "卯時是太陽剛升起的 05:00–07:00，所以古人稱早上點名為「點卯」。",
+              en: { cat: "Double-Hours", q: "Ancient officials checked in at dawn during Mǎo hour (點卯). What time is Mǎo?", opts: ["3:00–5:00 AM", "5:00–7:00 AM", "9:00–11:00 AM", "5:00–7:00 PM"], exp: "Mǎo (卯時) is sunrise time, 5:00 AM to 7:00 AM." } },
+            { cat: "古人時辰", q: "晚上 19:00 到 21:00 狗狗幫忙看家的時段是哪個時辰？", opts: ["申時", "酉時", "戌時", "亥時"], ans: 2, exp: "戌（ㄒㄩ）對應狗狗，時間是晚上 7 點到 9 點。",
+              en: { cat: "Double-Hours", q: "Which branch marks the evening watch from 7:00 PM to 9:00 PM (Dog hour)?", opts: ["Shēn (申)", "Yǒu (酉)", "Xū (戌)", "Hài (亥)"], exp: "Xū (戌時) belongs to the loyal Dog, from 7:00 PM to 9:00 PM." } },
+
+            // 五行與陰陽 (6題)
+            { cat: "五行與陰陽", q: "在十天干的五行屬性中，「甲」和「乙」屬於哪一種？", opts: ["木", "火", "土", "水"], ans: 0, exp: "口訣：甲乙木、丙丁火、戊己土、庚辛金、壬癸水。",
+              en: { cat: "Five Elements", q: "Which of the Five Elements do Jiǎ (甲) and Yǐ (乙) belong to?", opts: ["Wood", "Fire", "Earth", "Water"], exp: "The 5 pairs are: Jiǎ/Yǐ Wood, Bǐng/Dīng Fire, Wù/Jǐ Earth, Gēng/Xīn Metal, Rén/Guǐ Water!" } },
+            { cat: "五行與陰陽", q: "下列哪一組天干屬於「火」？", opts: ["甲、乙", "丙、丁", "戊、己", "壬、癸"], ans: 1, exp: "丙（太陽）與丁（燭火）都屬於「火」。",
+              en: { cat: "Five Elements", q: "Which pair of Heavenly Stems belongs to FIRE?", opts: ["Jiǎ & Yǐ (甲乙)", "Bǐng & Dīng (丙丁)", "Wù & Jǐ (戊己)", "Rén & Guǐ (壬癸)"], exp: "Bǐng (blazing Sun) and Dīng (warm candlelight) both belong to Fire!" } },
+            { cat: "五行與陰陽", q: "天干「庚」和「辛」屬於五行中的哪一個？", opts: ["木", "土", "金", "水"], ans: 2, exp: "庚（鋼鐵）和辛（珠寶）都屬於「金」。",
+              en: { cat: "Five Elements", q: "Which element do Gēng (庚) and Xīn (辛) belong to?", opts: ["Wood", "Earth", "Metal", "Water"], exp: "Gēng (steel) and Xīn (polished jewelry) both belong to Metal!" } },
+            { cat: "五行與陰陽", q: "在「五行相生」的規律中，「木」會生出什麼？", opts: ["火", "土", "金", "水"], ans: 0, exp: "木材可以燃燒產生火焰，所以「木生火」！",
+              en: { cat: "Five Elements", q: "In the Generating Cycle (相生), what does WOOD feed and create?", opts: ["Fire", "Earth", "Metal", "Water"], exp: "Wood burns to feed bright flames—so Wood creates Fire!" } },
+            { cat: "五行與陰陽", q: "在「五行相剋」中，什麼東西可以把熊熊火焰澆熄（剋制火）？", opts: ["木", "土", "水", "金"], ans: 2, exp: "水可以把火撲滅，所以「水剋火」！",
+              en: { cat: "Five Elements", q: "In the Overcoming Cycle (相剋), which element puts out FIRE?", opts: ["Wood", "Earth", "Water", "Metal"], exp: "Water cools and extinguishes fire—so Water overcomes Fire!" } },
+            { cat: "五行與陰陽", q: "「水」可以幫助大樹和小草長大，這叫做哪一種五行關係？", opts: ["水生木", "水剋木", "木生水", "金生水"], ans: 0, exp: "雨水滋潤植物成長，這正是「水生木」。",
+              en: { cat: "Five Elements", q: "Rainwater helping trees and grass grow is an example of which rule?", opts: ["Water nourishes Wood", "Water overcomes Wood", "Wood creates Water", "Metal collects Water"], exp: "Water nourishes Wood, keeping plants green and alive!" } },
+
+            // 六十甲子與生活應用 (6題)
+            { cat: "六十甲子", q: "天干地支兩兩配對，全部走完一輪總共會得到幾組不同的名字？", opts: ["22 組", "40 組", "60 組", "120 組"], ans: 2, exp: "因為陽干只配陽支、陰干只配陰支，10 和 12 的最小公倍數是 60，所以總共 60 組，稱為「六十甲子」！",
+              en: { cat: "60-Year Cycle", q: "How many unique Stem-Branch pairs make up one full cycle (六十甲子)?", opts: ["22 pairs", "40 pairs", "60 pairs", "120 pairs"], exp: "The least common multiple of 10 and 12 is 60, creating the famous 60-year Jiazi cycle!" } },
+            { cat: "六十甲子", q: "「六十甲子」輪迴中，排在「第一個」的組合是？", opts: ["乙丑", "甲子", "癸亥", "丙午"], ans: 1, exp: "天干第一個「甲」配上地支第一個「子」，就是排第一的「甲子」！",
+              en: { cat: "60-Year Cycle", q: "Which pair is #1 at the start of the 60-year cycle?", opts: ["Yǐ-Chǒu (乙丑)", "Jiǎ-Zǐ (甲子)", "Guǐ-Hài (癸亥)", "Bǐng-Wǔ (丙午)"], exp: "The 1st Stem (甲) + 1st Branch (子) kicks off the cycle as 甲子!" } },
+            { cat: "六十甲子", q: "我們常聽到「花甲之年」，是指一個人活到了幾歲？", opts: ["30 歲", "50 歲", "60 歲", "100 歲"], ans: 2, exp: "天干地支每 60 年剛好轉完一圈，所以「花甲之年」就是指 60 歲喔！",
+              en: { cat: "60-Year Cycle", q: "In Chinese tradition, how old is someone celebrating their 'Jiazi year' (花甲之年)?", opts: ["30 years old", "50 years old", "60 years old", "100 years old"], exp: "Turning 60 completes one full 60-year cycle back to your birth pair!" } },
+            { cat: "六十甲子", q: "2026 年是「丙午年」，根據天干「丙」屬火、地支「午」屬馬，這一年又叫做什麼？", opts: ["水龍年", "木蛇年", "火馬年", "金猴年"], ans: 2, exp: "丙是陽火、午是馬，所以 2026 年就是充滿熱情的「火馬年」！",
+              en: { cat: "60-Year Cycle", q: "2026 is 丙午 (Bǐng-Wǔ). Since 丙 is Fire and 午 is Horse, what is 2026 called?", opts: ["Water Dragon", "Wood Snake", "Fire Horse", "Metal Monkey"], exp: "丙 (Fire) + 午 (Horse) = the Year of the Fire Horse!" } },
+            { cat: "六十甲子", q: "2024 年是甲辰年、2025 年是乙巳年，請問下一年的 2026 年是哪一年？", opts: ["丙午年", "丁未年", "丙辰年", "甲午年"], ans: 0, exp: "天干依序是甲→乙→丙；地支依序是辰→巳→午，所以 2026 年是「丙午年」！",
+              en: { cat: "60-Year Cycle", q: "2024 is 甲辰 and 2025 is 乙巳. What comes next in 2026?", opts: ["丙午 (Bǐng-Wǔ)", "丁未 (Dīng-Wèi)", "丙辰 (Bǐng-Chén)", "甲午 (Jiǎ-Wǔ)"], exp: "Step forward one Stem (乙→丙) and one Branch (巳→午) to get 丙午!" } },
+            { cat: "六十甲子", q: "下列哪一個著名歷史事件的名稱「不是」用天干地支來命名的？", opts: ["甲午戰爭", "戊戌變法", "辛亥革命", "文藝復興"], ans: 3, exp: "甲午（1894）、戊戌（1898）、辛亥（1911）都是用天干地支年份命名的歷史事件；「文藝復興」是歐洲文化運動。",
+              en: { cat: "60-Year Cycle", q: "Which historical event is NOT named after a Ganzhi year?", opts: ["Jiawu War (甲午戰爭)", "Wuxu Reform (戊戌變法)", "Xinhai Revolution (辛亥革命)", "The Renaissance (文藝復興)"], exp: "Jiawu (1894), Wuxu (1898), and Xinhai (1911) all use traditional Chinese Stem-Branch year names!" } }
+        ];
+
+        // ==================== 字體大小與語言切換 ====================
+        function setFontSize(size) {
+            document.documentElement.setAttribute('data-font-size', size);
+            try { localStorage.setItem('ganzhiFontSize', size); } catch (e) {}
+            document.querySelectorAll('.fs-btn').forEach(btn => {
+                btn.className = 'fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60';
+            });
+            const active = document.getElementById(`fs-${size}`);
+            if (active) active.className = 'fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm';
+        }
+
+        function setLanguage(lang) {
+            currentLang = (lang === 'en') ? 'en' : 'zh';
+            document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+            try { localStorage.setItem('ganzhiLang', currentLang); } catch (e) {}
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = 'lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60';
+            });
+            const activeBtn = document.getElementById(`lang-${currentLang}`);
+            if (activeBtn) activeBtn.className = 'lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm';
+
+            const t = uiText[currentLang];
+            document.title = t.pageTitle;
+            document.getElementById('brand-title').textContent = t.brandTitle;
+            document.getElementById('brand-subtitle').textContent = t.brandSubtitle;
+            document.getElementById('nav-home').textContent = t.navHome;
+            document.getElementById('nav-gallery').textContent = t.navGallery;
+            document.getElementById('nav-quiz').textContent = t.navQuiz;
+            document.getElementById('fs-label').textContent = t.fsLabel;
+            document.getElementById('fs-small').textContent = t.fsSmall;
+            document.getElementById('fs-medium').textContent = t.fsMedium;
+            document.getElementById('fs-large').textContent = t.fsLarge;
+
+            document.getElementById('hero-badge').textContent = t.heroBadge;
+            document.getElementById('hero-title').innerHTML = t.heroTitle;
+            document.getElementById('hero-desc').textContent = t.heroDesc;
+            document.getElementById('hero-btn-gallery').textContent = t.heroBtnGallery;
+            document.getElementById('hero-btn-quiz').textContent = t.heroBtnQuiz;
+
+            document.getElementById('wheel-heading').textContent = t.wheelHeading;
+            document.getElementById('wheel-hint').textContent = t.wheelHint;
+            document.getElementById('legend-wood').textContent = t.legendWood;
+            document.getElementById('legend-fire').textContent = t.legendFire;
+            document.getElementById('legend-earth').textContent = t.legendEarth;
+            document.getElementById('legend-metal').textContent = t.legendMetal;
+            document.getElementById('legend-water').textContent = t.legendWater;
+
+            document.getElementById('wp-detail-label').textContent = t.detailLabel;
+            document.getElementById('wp-example-label').textContent = t.exampleLabel;
+
+            document.getElementById('song-title').textContent = t.songTitle;
+            document.getElementById('song-tag-stem').textContent = t.songTagStem;
+            document.getElementById('song-line-stem').textContent = t.songLineStem;
+            document.getElementById('song-tag-branch').textContent = t.songTagBranch;
+            document.getElementById('song-line-branch').textContent = t.songLineBranch;
+            document.getElementById('song-tag-gen').textContent = t.songTagGen;
+            document.getElementById('song-line-gen').textContent = t.songLineGen;
+            document.getElementById('song-tip').textContent = t.songTip;
+
+            document.getElementById('calc-title').textContent = t.calcTitle;
+            document.getElementById('calc-subtitle').textContent = t.calcSubtitle;
+            document.getElementById('calc-input-label').textContent = t.calcInputLabel;
+
+            document.getElementById('gallery-title').textContent = t.galleryTitle;
+            document.getElementById('gallery-subtitle').textContent = t.gallerySubtitle;
+
+            document.getElementById('quiz-start-title').textContent = t.quizStartTitle;
+            document.getElementById('quiz-start-desc').textContent = t.quizStartDesc;
+            document.getElementById('mode-all-title').textContent = t.modeAllTitle;
+            document.getElementById('mode-all-desc').textContent = t.modeAllDesc;
+            document.getElementById('mode-quick-title').textContent = t.modeQuickTitle;
+            document.getElementById('mode-quick-desc').textContent = t.modeQuickDesc;
+
+            document.getElementById('q-progress-prefix').textContent = t.qPrefix;
+            document.getElementById('q-progress-suffix').textContent = t.qSuffix;
+            document.getElementById('q-score-label').textContent = t.qScoreLabel;
+            document.getElementById('res-title-label').textContent = t.resTitleLabel;
+            document.getElementById('res-correct-label').textContent = t.resCorrectLabel;
+            document.getElementById('res-score-label').textContent = t.resScoreLabel;
+            document.getElementById('btn-retry-prefix').textContent = t.retryPrefix;
+            document.getElementById('btn-retry-suffix').textContent = t.retrySuffix;
+            document.getElementById('btn-back-start').textContent = t.backStart;
+            document.getElementById('wrong-review-title').textContent = t.wrongReviewTitle;
+
+            drawGanzhiWheel();
+            selectWheelItem(selectedItem.type, selectedItem.index, false);
+            calculateGanzhiYear();
+            renderGallery(currentGalleryCat);
+
+            const playVisible = !document.getElementById('quiz-play-view').classList.contains('hidden');
+            const resultVisible = !document.getElementById('quiz-result-view').classList.contains('hidden');
+            if (playVisible && currentQuestions.length > 0) renderQuestionContent(true);
+            else if (resultVisible && currentQuestions.length > 0) showResults();
+        }
+
+        // ==================== 分頁切換 ====================
+        function switchTab(tabId) {
+            ['home', 'gallery', 'quiz'].forEach(id => {
+                document.getElementById(`tab-${id}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${id}`);
+                btn.classList.remove('bg-white', 'text-amber-600', 'shadow-sm');
+                btn.classList.add('text-slate-700');
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.add('bg-white', 'text-amber-600', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-700');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function filterGalleryAndGo(cat) {
+            switchTab('gallery');
+            renderGallery(cat);
+        }
+
+        // ==================== 繪製互動雙環 SVG 圓盤 ====================
+        function drawGanzhiWheel() {
+            const svg = document.getElementById('ganzhi-wheel-svg');
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const cx = 300, cy = 300;
+            const rOuterRing = 278;
+            const rMidRing = 188;
+            const rInnerHole = 82;
+            const rBranchNode = 242;
+            const rBranchText = 205;
+            const rStemNode = 136;
+
+            let s = '';
+
+            // 外底盤與中隔盤
+            s += `<circle cx="${cx}" cy="${cy}" r="${rOuterRing}" fill="#f8fafc" stroke="#e2e8f0" stroke-width="5" />`;
+            s += `<circle cx="${cx}" cy="${cy}" r="${rMidRing}" fill="#ffffff" stroke="#fde68a" stroke-width="6" />`;
+
+            // 十二地支外環 (12 個，每個 30 度)
+            branchesData.forEach((b, i) => {
+                const startDeg = -90 + i * 30 - 15;
+                const endDeg = startDeg + 30;
+                const midDeg = startDeg + 15;
+                const sRad = (startDeg * Math.PI) / 180;
+                const eRad = (endDeg * Math.PI) / 180;
+                const mRad = (midDeg * Math.PI) / 180;
+                const style = elementStyles[b.element];
+                const isActive = selectedItem.type === 'branch' && selectedItem.index === i;
+
+                const sx1 = cx + rMidRing * Math.cos(sRad), sy1 = cy + rMidRing * Math.sin(sRad);
+                const sx2 = cx + rOuterRing * Math.cos(sRad), sy2 = cy + rOuterRing * Math.sin(sRad);
+                const ex2 = cx + rOuterRing * Math.cos(eRad), ey2 = cy + rOuterRing * Math.sin(eRad);
+                const ex1 = cx + rMidRing * Math.cos(eRad), ey1 = cy + rMidRing * Math.sin(eRad);
+
+                const nx = cx + rBranchNode * Math.cos(mRad);
+                const ny = cy + rBranchNode * Math.sin(mRad);
+                const tx = cx + rBranchText * Math.cos(mRad);
+                const ty = cy + rBranchText * Math.sin(mRad);
+
+                s += `
+                    <g class="wheel-node${isActive ? ' is-active' : ''}" data-type="branch" data-idx="${i}" onclick="selectWheelItem('branch', ${i})">
+                        <path d="M ${sx1} ${sy1} L ${sx2} ${sy2} A ${rOuterRing} ${rOuterRing} 0 0 1 ${ex2} ${ey2} L ${ex1} ${ey1} A ${rMidRing} ${rMidRing} 0 0 0 ${sx1} ${sy1} Z" fill="${style.lightHex}" opacity="0.65" stroke="#ffffff" stroke-width="3" />
+                        <g class="wheel-visual">
+                            <circle class="wheel-ring-active" cx="${nx}" cy="${ny}" r="31" fill="none" stroke="#f59e0b" stroke-width="4" />
+                            <circle cx="${nx}" cy="${ny}" r="26" fill="#ffffff" stroke="${style.hex}" stroke-width="3" />
+                            <text x="${nx}" y="${ny + 1}" text-anchor="middle" dominant-baseline="middle" font-size="25">${b.emoji}</text>
+                        </g>
+                        <text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="${isEn ? 14 : 18}" font-weight="900" fill="#0f172a" style="pointer-events:none;">${isEn ? b.en.name : b.char}</text>
+                    </g>
+                `;
+            });
+
+            // 十天干內環 (10 個，每個 36 度)
+            stemsData.forEach((st, i) => {
+                const startDeg = -90 + i * 36 - 18;
+                const endDeg = startDeg + 36;
+                const midDeg = startDeg + 18;
+                const sRad = (startDeg * Math.PI) / 180;
+                const eRad = (endDeg * Math.PI) / 180;
+                const mRad = (midDeg * Math.PI) / 180;
+                const style = elementStyles[st.element];
+                const isActive = selectedItem.type === 'stem' && selectedItem.index === i;
+
+                const sx1 = cx + rInnerHole * Math.cos(sRad), sy1 = cy + rInnerHole * Math.sin(sRad);
+                const sx2 = cx + (rMidRing - 3) * Math.cos(sRad), sy2 = cy + (rMidRing - 3) * Math.sin(sRad);
+                const ex2 = cx + (rMidRing - 3) * Math.cos(eRad), ey2 = cy + (rMidRing - 3) * Math.sin(eRad);
+                const ex1 = cx + rInnerHole * Math.cos(eRad), ey1 = cy + rInnerHole * Math.sin(eRad);
+
+                const nx = cx + rStemNode * Math.cos(mRad);
+                const ny = cy + rStemNode * Math.sin(mRad);
+
+                s += `
+                    <g class="wheel-node${isActive ? ' is-active' : ''}" data-type="stem" data-idx="${i}" onclick="selectWheelItem('stem', ${i})">
+                        <path d="M ${sx1} ${sy1} L ${sx2} ${sy2} A ${rMidRing - 3} ${rMidRing - 3} 0 0 1 ${ex2} ${ey2} L ${ex1} ${ey1} A ${rInnerHole} ${rInnerHole} 0 0 0 ${sx1} ${sy1} Z" fill="${style.lightHex}" opacity="0.85" stroke="#ffffff" stroke-width="3" />
+                        <g class="wheel-visual">
+                            <circle class="wheel-ring-active" cx="${nx}" cy="${ny}" r="28" fill="none" stroke="#f59e0b" stroke-width="4" />
+                            <circle cx="${nx}" cy="${ny}" r="23" fill="#ffffff" stroke="${style.hex}" stroke-width="3" />
+                            <text x="${nx}" y="${ny + 1}" text-anchor="middle" dominant-baseline="middle" font-size="${isEn ? 14 : 21}" font-weight="900" fill="${style.hex}">${isEn ? st.en.name : st.char}</text>
+                        </g>
+                    </g>
+                `;
+            });
+
+            // 中心圓盤
+            s += `<circle cx="${cx}" cy="${cy}" r="${rInnerHole}" fill="#ffffff" stroke="#fcd34d" stroke-width="7" />`;
+            s += `<text x="${cx}" y="${cy - 10}" text-anchor="middle" font-size="${isEn ? 21 : 25}" font-weight="900" fill="#0f172a">${t.wheelCenterTitle}</text>`;
+            s += `<text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">${t.wheelCenterSub}</text>`;
+
+            svg.innerHTML = s;
+        }
+
+        // 點選圓盤節點更新右側預覽卡
+        function selectWheelItem(type, index, animate = true) {
+            selectedItem = { type, index };
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const card = document.getElementById('wheel-preview-card');
+
+            document.querySelectorAll('.wheel-node').forEach(node => {
+                const match = node.getAttribute('data-type') === type && Number(node.getAttribute('data-idx')) === index;
+                node.classList.toggle('is-active', match);
+            });
+
+            const item = type === 'stem' ? stemsData[index] : branchesData[index];
+            const style = elementStyles[item.element];
+            const elName = t.elementNames[item.element];
+            const yyName = t.yinYangNames[item.yy];
+
+            card.className = `bg-white rounded-3xl p-6 border-2 ${style.border} storybook-card transition-all${animate ? ' animate-pop' : ''}`;
+
+            const badge = document.getElementById('wp-badge');
+            badge.className = `px-3 py-1 rounded-full text-xs font-black ${style.badge}`;
+            badge.textContent = type === 'stem' ? t.stemBadge(item.id) : t.branchBadge(item.id);
+
+            const meta = document.getElementById('wp-meta');
+            if (type === 'stem') {
+                meta.textContent = isEn
+                    ? `${yyName} ${elName} • Dir: ${item.en.dir}`
+                    : `${yyName}${elName} • 方位：${item.dir}`;
+            } else {
+                meta.textContent = isEn
+                    ? `${elName} • ${item.time}`
+                    : `${yyName}${elName} • ${item.time}`;
+            }
+
+            const iconBox = document.getElementById('wp-icon');
+            iconBox.className = `w-16 h-16 rounded-2xl ${style.iconBg} flex items-center justify-center text-4xl shadow-inner border ${style.border} flex-shrink-0`;
+            iconBox.textContent = item.emoji;
+
+            document.getElementById('wp-name').textContent = isEn
+                ? (type === 'stem' ? `${item.char} (${item.en.name})` : `${item.char} • ${item.en.zodiac}`)
+                : (type === 'stem' ? item.char : `${item.char}（${item.zodiac}）`);
+
+            document.getElementById('wp-reading').textContent = item.reading;
+
+            const tag = document.getElementById('wp-tag');
+            tag.className = `text-sm font-black ${style.accent} mt-0.5`;
+            tag.textContent = isEn ? item.en.tag : item.tag;
+
+            document.getElementById('wp-desc').textContent = isEn ? item.en.desc : item.desc;
+            document.getElementById('wp-detail').textContent = isEn
+                ? (type === 'branch' ? `${item.en.hourName} (${item.time}) • ${item.en.detail}` : item.en.detail)
+                : (type === 'branch' ? `${item.hourName}（${item.time}）、${item.month}。${item.detail}` : item.detail);
+            document.getElementById('wp-example').textContent = isEn ? item.en.example : item.example;
+        }
+
+        // ==================== 年份換算器 ====================
+        function getGanzhiFromYear(year) {
+            const offset = ((year - 4) % 60 + 60) % 60;
+            return {
+                offset,
+                stemIdx: offset % 10,
+                branchIdx: offset % 12
+            };
+        }
+
+        function setCalcYear(y) {
+            document.getElementById('year-input').value = y;
+            calculateGanzhiYear();
+        }
+
+        function calculateGanzhiYear() {
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const raw = parseInt(document.getElementById('year-input').value, 10);
+            if (isNaN(raw) || raw < 1 || raw > 9999) {
+                document.getElementById('calc-ganzhi').textContent = t.calcInvalid;
+                document.getElementById('calc-sub').textContent = '';
+                return;
+            }
+            const { offset, stemIdx, branchIdx } = getGanzhiFromYear(raw);
+            const st = stemsData[stemIdx];
+            const br = branchesData[branchIdx];
+            const stStyle = elementStyles[st.element];
+            const brStyle = elementStyles[br.element];
+            const stEl = t.elementNames[st.element];
+            const stYy = t.yinYangNames[st.yy];
+            const brEl = t.elementNames[br.element];
+
+            document.getElementById('calc-emoji').textContent = br.emoji;
+            document.getElementById('calc-ganzhi').textContent = isEn
+                ? `${raw}: ${st.char}${br.char} (${st.en.name}-${br.en.name})`
+                : `${raw} 年：${st.char}${br.char}年`;
+
+            document.getElementById('calc-sub').textContent = isEn
+                ? `Year of the ${stEl} ${br.en.zodiac} • #${offset + 1} of 60`
+                : `${stEl}${br.zodiac}年 • 六十甲子第 ${offset + 1} 組`;
+
+            const sc = document.getElementById('calc-stem-chip');
+            sc.className = `px-3 py-1.5 rounded-xl border ${stStyle.chip}`;
+            sc.textContent = isEn ? `Stem: ${st.char} (${stYy} ${stEl})` : `天干：${st.char}（${stYy}${stEl}）`;
+
+            const bc = document.getElementById('calc-branch-chip');
+            bc.className = `px-3 py-1.5 rounded-xl border ${brStyle.chip}`;
+            bc.textContent = isEn ? `Branch: ${br.char} (${br.en.zodiac}・${brEl})` : `地支：${br.char}（${br.zodiac}・${brEl}）`;
+        }
+
+        // ==================== 圖鑑學習區 ====================
+        function renderGallery(cat) {
+            currentGalleryCat = cat;
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+
+            document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
+                const c = btn.getAttribute('data-cat');
+                btn.textContent = t.galleryBtns[c];
+                if (c === cat) {
+                    const color = c === 'stems' ? 'bg-emerald-600' : c === 'branches' ? 'bg-sky-600' : c === 'elements' ? 'bg-amber-500' : 'bg-indigo-600';
+                    btn.className = `gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all shadow-md ${color} text-white scale-105`;
+                } else {
+                    btn.className = 'gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-slate-200';
+                }
+            });
+
+            const container = document.getElementById('gallery-container');
+
+            if (cat === 'stems') {
+                container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">` +
+                    stemsData.map(st => {
+                        const style = elementStyles[st.element];
+                        const elName = t.elementNames[st.element];
+                        const yyName = t.yinYangNames[st.yy];
+                        return `
+                        <article class="bg-white rounded-3xl overflow-hidden border-2 ${style.border} storybook-card flex flex-col">
+                            <div class="${style.bg} p-4 flex items-center justify-between border-b ${style.border}">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-3xl shadow-sm border ${style.border}">${st.emoji}</div>
+                                    <div>
+                                        <div class="flex items-baseline gap-2">
+                                            <h3 class="text-2xl font-black text-slate-900">${st.char}</h3>
+                                            <span class="text-xs font-black text-slate-600">${st.reading}</span>
+                                        </div>
+                                        <div class="text-xs font-black ${style.accent} mt-0.5">${yyName}${elName} • ${isEn ? st.en.dir : st.dir}</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-black px-2.5 py-1 rounded-full bg-white ${style.accent}">#${st.id}</span>
+                            </div>
+                            <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                                <div class="space-y-2.5">
+                                    <div class="inline-block px-3 py-1 rounded-full text-xs font-black ${style.badge}">✨ ${isEn ? st.en.tag : st.tag}</div>
+                                    <p class="text-sm font-medium text-slate-800 leading-relaxed">${isEn ? st.en.desc : st.desc}</p>
+                                    <p class="text-xs font-medium text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">🧩 ${isEn ? st.en.detail : st.detail}</p>
+                                </div>
+                                <div class="pt-2 border-t border-slate-100 text-xs font-black text-amber-800">📜 ${isEn ? st.en.example : st.example}</div>
+                            </div>
+                        </article>`;
+                    }).join('') + `</div>`;
+            } else if (cat === 'branches') {
+                container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">` +
+                    branchesData.map(b => {
+                        const style = elementStyles[b.element];
+                        const elName = t.elementNames[b.element];
+                        const yyName = t.yinYangNames[b.yy];
+                        return `
+                        <article class="bg-white rounded-3xl overflow-hidden border-2 ${style.border} storybook-card flex flex-col">
+                            <div class="${style.bg} p-4 flex items-center justify-between border-b ${style.border}">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-3xl shadow-sm border ${style.border}">${b.emoji}</div>
+                                    <div>
+                                        <div class="flex items-baseline gap-2">
+                                            <h3 class="text-2xl font-black text-slate-900">${b.char}</h3>
+                                            <span class="text-xs font-black text-slate-600">${isEn ? b.en.zodiac : b.zodiac} • ${b.reading}</span>
+                                        </div>
+                                        <div class="text-xs font-black ${style.accent} mt-0.5">⏰ ${b.time} (${yyName}${elName})</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-black px-2.5 py-1 rounded-full bg-white ${style.accent}">#${b.id}</span>
+                            </div>
+                            <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                                <div class="space-y-2.5">
+                                    <div class="inline-block px-3 py-1 rounded-full text-xs font-black ${style.badge}">✨ ${isEn ? b.en.hourName : b.hourName} • ${isEn ? b.en.month : b.month}</div>
+                                    <p class="text-sm font-medium text-slate-800 leading-relaxed">${isEn ? b.en.desc : b.desc}</p>
+                                    <p class="text-xs font-medium text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">🧩 ${isEn ? b.en.detail : b.detail}</p>
+                                </div>
+                                <div class="pt-2 border-t border-slate-100 text-xs font-black text-amber-800">📜 ${isEn ? b.en.example : b.example}</div>
+                            </div>
+                        </article>`;
+                    }).join('') + `</div>`;
+            } else if (cat === 'elements') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-3xl p-6 border-2 border-emerald-200 storybook-card space-y-4">
+                            <div>
+                                <h3 class="text-xl font-black text-emerald-800">${t.genTitle}</h3>
+                                <p class="text-sm font-bold text-slate-600 mt-1">${t.genDesc}</p>
+                            </div>
+                            <div class="space-y-3">
+                                ${fiveElementsData.gen.map(item => {
+                                    const st = elementStyles[item.from];
+                                    return `
+                                    <div class="flex items-start gap-3 p-3.5 rounded-2xl ${st.bg} border ${st.border}">
+                                        <div class="px-2.5 py-1.5 rounded-xl bg-white text-sm font-black shadow-sm flex-shrink-0">${item.icon}</div>
+                                        <div>
+                                            <div class="font-black text-slate-900 text-base">${isEn ? item.enTitle : item.title}</div>
+                                            <div class="text-sm font-medium text-slate-700 mt-0.5">${isEn ? item.enDesc : item.desc}</div>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl p-6 border-2 border-rose-200 storybook-card space-y-4">
+                            <div>
+                                <h3 class="text-xl font-black text-rose-800">${t.keTitle}</h3>
+                                <p class="text-sm font-bold text-slate-600 mt-1">${t.keDesc}</p>
+                            </div>
+                            <div class="space-y-3">
+                                ${fiveElementsData.ke.map(item => {
+                                    const st = elementStyles[item.from];
+                                    return `
+                                    <div class="flex items-start gap-3 p-3.5 rounded-2xl ${st.bg} border ${st.border}">
+                                        <div class="px-2.5 py-1.5 rounded-xl bg-white text-sm font-black shadow-sm flex-shrink-0">${item.icon}</div>
+                                        <div>
+                                            <div class="font-black text-slate-900 text-base">${isEn ? item.enTitle : item.title}</div>
+                                            <div class="text-sm font-medium text-slate-700 mt-0.5">${isEn ? item.enDesc : item.desc}</div>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (cat === 'jiazi') {
+                const currentYear = parseInt(document.getElementById('year-input').value, 10) || 2026;
+                const { offset: curOffset } = getGanzhiFromYear(currentYear);
+                let cells = '';
+                for (let i = 0; i < 60; i++) {
+                    const st = stemsData[i % 10];
+                    const br = branchesData[i % 12];
+                    const style = elementStyles[st.element];
+                    const isCur = i === curOffset;
+                    cells += `
+                        <div class="p-2.5 rounded-2xl border-2 text-center transition ${isCur ? 'bg-amber-100 border-amber-500 shadow-md scale-105' : `${style.bg} ${style.border}`}">
+                            <div class="text-[11px] font-black text-slate-500">#${i + 1}</div>
+                            <div class="text-lg sm:text-xl font-black text-slate-900 mt-0.5">${st.char}${br.char}</div>
+                            <div class="text-xs font-bold ${style.accent} mt-0.5">${br.emoji} ${isEn ? br.en.zodiac : br.zodiac}</div>
+                        </div>
+                    `;
+                }
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-indigo-200 storybook-card space-y-5">
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+                            <h3 class="text-base sm:text-lg font-black text-indigo-900">${t.jiaziTipTitle}</h3>
+                            <p class="text-sm font-medium text-slate-700 mt-1">${t.jiaziTipDesc}</p>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
+                            ${cells}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ==================== 30 題互動測驗邏輯 ====================
+        let currentQuestions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let wrongAnswers = [];
+        let answered = false;
+
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(mode) {
+            currentQuestions = mode === 'all' ? shuffle(quizDatabase) : shuffle(quizDatabase).slice(0, 10);
+            beginQuizRun();
+        }
+
+        function retryWrongQuestions() {
+            currentQuestions = shuffle(wrongAnswers.map(item => item.questionObj));
+            beginQuizRun();
+        }
+
+        function beginQuizRun() {
+            currentIdx = 0;
+            score = 0;
+            wrongAnswers = [];
+            document.getElementById('quiz-start-view').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-play-view').classList.remove('hidden');
+            document.getElementById('q-total').textContent = currentQuestions.length;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            lastSelectedIdx = null;
+            renderQuestionContent(false);
+        }
+
+        function renderQuestionContent(preserveState) {
+            const qObj = currentQuestions[currentIdx];
+            const isEn = currentLang === 'en';
+            const opts = isEn ? qObj.en.opts : qObj.opts;
+
+            document.getElementById('q-current').textContent = currentIdx + 1;
+            document.getElementById('q-category').textContent = isEn ? qObj.en.cat : qObj.cat;
+            document.getElementById('q-score').textContent = score;
+            document.getElementById('q-text').textContent = isEn ? qObj.en.q : qObj.q;
+
+            const pct = ((preserveState && answered ? currentIdx + 1 : currentIdx) / currentQuestions.length) * 100;
+            document.getElementById('q-progress-bar').style.width = `${pct}%`;
+
+            const optsContainer = document.getElementById('q-options');
+            const labels = ['A', 'B', 'C', 'D'];
+            optsContainer.innerHTML = opts.map((opt, idx) => `
+                <button onclick="selectAnswer(${idx})" id="opt-btn-${idx}" class="w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 font-bold text-slate-900 transition-all flex items-center gap-2.5 sm:gap-3 active:scale-[0.99]">
+                    <span class="w-8 h-8 rounded-xl bg-white border border-slate-300 flex items-center justify-center text-sm font-black text-slate-800 flex-shrink-0">${labels[idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            if (preserveState && answered && lastSelectedIdx !== null) {
+                applyAnswerVisuals(lastSelectedIdx, false);
+            } else {
+                document.getElementById('q-feedback').classList.add('hidden');
+                document.getElementById('q-next-btn').classList.add('hidden');
+            }
+        }
+
+        function selectAnswer(selectedIdx) {
+            if (answered) return;
+            answered = true;
+            lastSelectedIdx = selectedIdx;
+            applyAnswerVisuals(selectedIdx, true);
+        }
+
+        function applyAnswerVisuals(selectedIdx, updateScore) {
+            const qObj = currentQuestions[currentIdx];
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const opts = isEn ? qObj.en.opts : qObj.opts;
+            const isCorrect = selectedIdx === qObj.ans;
+
+            opts.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                btn.disabled = true;
+                if (idx === qObj.ans) {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-black text-emerald-950 flex items-center gap-2.5 sm:gap-3";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-rose-500 bg-rose-100 font-black text-rose-950 flex items-center gap-2.5 sm:gap-3";
+                } else {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-400 flex items-center gap-2.5 sm:gap-3 opacity-60";
+                }
+            });
+
+            const fb = document.getElementById('q-feedback');
+            const fbTitle = document.getElementById('q-feedback-title');
+            const fbExplain = document.getElementById('q-feedback-explain');
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+            if (isCorrect) {
+                if (updateScore) {
+                    score++;
+                    lastPraiseIdx = Math.floor(Math.random() * t.praises.length);
+                }
+                document.getElementById('q-score').textContent = score;
+                fb.classList.add('bg-emerald-50', 'border-emerald-300');
+                fbTitle.className = "flex items-center gap-2 font-black text-lg mb-1 text-emerald-800";
+                fbTitle.textContent = t.praises[lastPraiseIdx % t.praises.length];
+            } else {
+                if (updateScore) wrongAnswers.push({ questionObj: qObj, userChoiceIdx: selectedIdx });
+                fb.classList.add('bg-rose-50', 'border-rose-300');
+                fbTitle.className = "flex items-center gap-2 font-black text-lg mb-1 text-rose-800";
+                fbTitle.textContent = t.wrongTitle(opts[qObj.ans]);
+            }
+            fbExplain.textContent = `${t.explainPrefix}${isEn ? qObj.en.exp : qObj.exp}`;
+
+            document.getElementById('q-progress-bar').style.width = `${((currentIdx + 1) / currentQuestions.length) * 100}%`;
+            const nextBtn = document.getElementById('q-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = (currentIdx + 1 === currentQuestions.length) ? t.finishBtn : t.nextBtn;
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if (currentIdx < currentQuestions.length) showQuestion();
+            else showResults();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-play-view').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.remove('hidden');
+
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const total = currentQuestions.length;
+            const finalScore = Math.round((score / total) * 100);
+
+            document.getElementById('res-correct').textContent = score;
+            document.getElementById('res-total').textContent = total;
+            document.getElementById('res-score').textContent = finalScore;
+
+            let badgeIcon = "🌱", title = t.titles.s0;
+            if (finalScore >= 90) { badgeIcon = "👑"; title = t.titles.s90; }
+            else if (finalScore >= 75) { badgeIcon = "🎓"; title = t.titles.s75; }
+            else if (finalScore >= 60) { badgeIcon = "🌿"; title = t.titles.s60; }
+
+            document.getElementById('res-badge-icon').textContent = badgeIcon;
+            document.getElementById('res-title').textContent = title;
+
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const reviewSection = document.getElementById('wrong-review-section');
+            const reviewList = document.getElementById('wrong-review-list');
+
+            if (wrongAnswers.length > 0) {
+                retryBtn.classList.remove('hidden');
+                document.getElementById('wrong-count').textContent = wrongAnswers.length;
+                reviewSection.classList.remove('hidden');
+
+                reviewList.innerHTML = wrongAnswers.map((item, i) => {
+                    const qObj = item.questionObj;
+                    const qOpts = isEn ? qObj.en.opts : qObj.opts;
+                    return `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                        <div class="font-black text-slate-900 text-sm">${i + 1}. ${isEn ? qObj.en.q : qObj.q}</div>
+                        <div class="text-xs flex flex-wrap gap-3">
+                            <span class="text-rose-700 font-black">${t.yourAnswer}${qOpts[item.userChoiceIdx]}</span>
+                            <span class="text-emerald-700 font-black">${t.correctAnswer}${qOpts[qObj.ans]}</span>
+                        </div>
+                        <div class="text-xs font-medium text-slate-700 pt-1">💡 ${isEn ? qObj.en.exp : qObj.exp}</div>
+                    </div>`;
+                }).join('');
+            } else {
+                retryBtn.classList.add('hidden');
+                reviewSection.classList.add('hidden');
+            }
+        }
+
+        function resetQuizToStart() {
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-play-view').classList.add('hidden');
+            document.getElementById('quiz-start-view').classList.remove('hidden');
+        }
+
+        // ==================== LINE QR Code 彈跳視窗 ====================
+        function openLineQrModal() {
+            document.getElementById('line-qr-modal').classList.remove('hidden');
+        }
+        function closeLineQrModal(event) {
+            if (!event || event.target === document.getElementById('line-qr-modal')) {
+                document.getElementById('line-qr-modal').classList.add('hidden');
+            }
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeLineQrModal();
+        });
+
+        // ==================== 初始化 ====================
+        window.onload = function () {
+            let savedSize = 'medium';
+            let savedLang = 'zh';
+            try {
+                savedSize = localStorage.getItem('ganzhiFontSize') || 'medium';
+                savedLang = localStorage.getItem('ganzhiLang') || 'zh';
+            } catch (e) {}
+            setFontSize(savedSize);
+            setLanguage(savedLang);
+        };
+    </script>
+</body>
+</html>
