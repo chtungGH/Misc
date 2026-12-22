@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-font-size="medium">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>24節氣探索與小測驗｜四季小達人</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (清晰黑體 Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"Microsoft JhengHei"', 'sans-serif'],
+                    },
+                    colors: {
+                        spring: { light: '#f0fdf4', soft: '#dcfce7', accent: '#16a34a', pink: '#fbcfe8' },
+                        summer: { light: '#fefce8', soft: '#fef08a', accent: '#0d9488', sky: '#bae6fd' },
+                        autumn: { light: '#fff7ed', soft: '#fed7aa', accent: '#ea580c', gold: '#fbbf24' },
+                        winter: { light: '#eff6ff', soft: '#dbeafe', accent: '#4f46e5', purple: '#e9d5ff' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 字體大小切換（預設 medium 大一號） */
+        html[data-font-size="small"] { font-size: 16px; }
+        html[data-font-size="medium"] { font-size: 18px; }
+        html[data-font-size="large"] { font-size: 20px; }
+
+        body {
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            font-weight: 500;
+            background-color: #fdfbf7;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* 柔和浮動動畫 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        /* 淡入上移效果 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+
+        /* 答對慶祝彈跳 */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            60% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 圓盤按鈕互動（事件層與視覺層分離，完全避免邊緣抖動） */
+        .wheel-node {
+            cursor: pointer;
+        }
+        .wheel-visual {
+            pointer-events: none;
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .wheel-node:hover .wheel-visual,
+        .wheel-node.is-active .wheel-visual {
+            transform: scale(1.16);
+            filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.22));
+        }
+        .wheel-label {
+            pointer-events: none;
+            transition: fill 0.2s ease;
+        }
+        .wheel-node:hover .wheel-label,
+        .wheel-node.is-active .wheel-label {
+            fill: #000000;
+        }
+        .wheel-ring-active {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .wheel-node.is-active .wheel-ring-active {
+            opacity: 1;
+        }
+
+        /* 隱藏捲軸但可滑動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 自訂卡片陰影 */
+        .storybook-card {
+            box-shadow: 0 8px 0 rgba(0,0,0,0.06), 0 12px 24px -8px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .storybook-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 11px 0 rgba(0,0,0,0.06), 0 16px 28px -8px rgba(0,0,0,0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-amber-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 via-amber-300 to-rose-400 flex items-center justify-center text-white text-2xl shadow-md flex-shrink-0">
+                    🌸
+                </div>
+                <div>
+                    <h1 id="brand-title" class="text-xl sm:text-2xl font-black tracking-wide text-slate-900">24節氣探索樂園</h1>
+                    <p id="brand-subtitle" class="text-xs font-bold text-slate-600">國小中高年級 • 四季小達人互動百科</p>
+                </div>
+            </div>
+
+            <!-- 導覽分頁按鈕 + 字體大小切換 + 語言切換 -->
+            <div class="flex flex-wrap items-center justify-center gap-2 w-full lg:w-auto">
+                <nav class="flex items-center bg-slate-100 p-1.5 rounded-2xl gap-1 flex-1 sm:flex-none justify-center">
+                    <button onclick="switchTab('home')" id="nav-home" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all bg-white text-amber-600 shadow-sm">
+                        🎡 節氣圓盤
+                    </button>
+                    <button onclick="switchTab('gallery')" id="nav-gallery" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all text-slate-700 hover:bg-white/60">
+                        📚 圖鑑學習
+                    </button>
+                    <button onclick="switchTab('quiz')" id="nav-quiz" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all text-slate-700 hover:bg-white/60">
+                        🏆 30題挑戰
+                    </button>
+                </nav>
+
+                <!-- 語言切換器 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl gap-1" role="group" aria-label="語言切換">
+                    <button onclick="setLanguage('zh')" id="lang-zh" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm">中</button>
+                    <button onclick="setLanguage('en')" id="lang-en" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">EN</button>
+                </div>
+
+                <!-- 字體大小切換器 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl gap-1" role="group" aria-label="字體大小切換">
+                    <span id="fs-label" class="text-xs font-black text-slate-600 pl-2 pr-1">字</span>
+                    <button onclick="setFontSize('small')" id="fs-small" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">小</button>
+                    <button onclick="setFontSize('medium')" id="fs-medium" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm">中</button>
+                    <button onclick="setFontSize('large')" id="fs-large" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">大</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：首頁 / 節氣大圓盤 ==================== -->
+        <section id="tab-home" class="animate-fade-in-up space-y-8">
+            <!-- 歡迎橫幅 -->
+            <div class="bg-gradient-to-r from-emerald-50 via-amber-50 to-rose-50 rounded-3xl p-6 sm:p-8 border-2 border-amber-200/60 storybook-card flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-3 text-center md:text-left">
+                    <span id="hero-badge" class="inline-block px-3 py-1 bg-white text-emerald-800 font-black text-xs rounded-full shadow-sm border border-emerald-200">
+                        ✨ 歡迎來到四季時光機
+                    </span>
+                    <h2 id="hero-title" class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
+                        跟着太陽公公去旅行，<br class="hidden sm:inline">認識老祖先的 24 個智慧時節！
+                    </h2>
+                    <p id="hero-desc" class="text-slate-700 font-medium text-sm sm:text-base max-w-2xl leading-relaxed">
+                        地球繞太陽一圈是一年，古人把這一年平均分成 24 份，用來觀察天氣變化、農作物生長和吃美食的時機喔！點擊下方的圓盤節氣來探索吧！
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3 justify-center md:justify-start">
+                        <button id="hero-btn-gallery" onclick="switchTab('gallery')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            📖 逛逛圖鑑區
+                        </button>
+                        <button id="hero-btn-quiz" onclick="switchTab('quiz')" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            🎯 開始 30 題挑戰
+                        </button>
+                    </div>
+                </div>
+                <!-- 可愛裝飾插畫 SVG -->
+                <div class="w-32 h-32 sm:w-40 sm:h-40 flex-shrink-0 animate-float flex items-center justify-center bg-white rounded-full shadow-inner border-4 border-amber-100 text-6xl sm:text-7xl">
+                    ☀️
+                </div>
+            </div>
+
+            <!-- 互動式 24 節氣大圓盤 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- 左側：圓盤主體（加大版） -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border-2 border-slate-200 storybook-card flex flex-col items-center">
+                    <h3 class="text-xl font-black text-slate-900 mb-3 flex flex-wrap items-center justify-center gap-2">
+                        <span>🧭</span> <span id="wheel-heading">互動四季大圓盤</span>
+                        <span id="wheel-hint" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">點擊節氣看介紹</span>
+                    </h3>
+                    
+                    <!-- 季節快速跳轉圖例 -->
+                    <div class="flex flex-wrap gap-2 mb-4 justify-center">
+                        <button id="legend-spring" onclick="filterGalleryAndGo('春')" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">🌸 春季 (立春~穀雨)</button>
+                        <button id="legend-summer" onclick="filterGalleryAndGo('夏')" class="px-3 py-1 rounded-full text-xs font-black bg-teal-100 text-teal-800 hover:bg-teal-200 transition">☀️ 夏季 (立夏~大暑)</button>
+                        <button id="legend-autumn" onclick="filterGalleryAndGo('秋')" class="px-3 py-1 rounded-full text-xs font-black bg-orange-100 text-orange-800 hover:bg-orange-200 transition">🍁 秋季 (立秋~霜降)</button>
+                        <button id="legend-winter" onclick="filterGalleryAndGo('冬')" class="px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-800 hover:bg-indigo-200 transition">❄️ 冬季 (立冬~大寒)</button>
+                    </div>
+
+                    <!-- SVG 圓盤容器（放大至 580px） -->
+                    <div class="relative w-full max-w-[580px] aspect-square">
+                        <svg id="solar-wheel-svg" viewBox="0 0 600 600" class="w-full h-full select-none"></svg>
+                    </div>
+                </div>
+
+                <!-- 右側：選中節氣預覽卡 + 二十四節氣歌 -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- 圓盤點選預覽 -->
+                    <div id="wheel-preview-card" class="bg-white rounded-3xl p-6 border-2 border-emerald-200 storybook-card transition-all">
+                        <div class="flex items-center justify-between mb-3">
+                            <span id="wp-season-badge" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">春季 • 第 1 個節氣</span>
+                            <span id="wp-date" class="text-sm font-black text-slate-600">約 2月3-5日</span>
+                        </div>
+                        <div class="flex items-center gap-4 mb-4">
+                            <div id="wp-emoji" class="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center text-4xl shadow-inner border border-emerald-100 flex-shrink-0">
+                                🌱
+                            </div>
+                            <div>
+                                <h4 id="wp-name" class="text-3xl font-black text-slate-900">立春</h4>
+                                <p id="wp-tag" class="text-sm font-black text-emerald-700 mt-0.5">春天報到，萬物甦醒</p>
+                            </div>
+                        </div>
+                        <p id="wp-weather" class="text-sm font-medium text-slate-800 leading-relaxed mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                            寒冬即將過去，白晝開始變長，微風帶來一絲溫暖的氣息，大自然準備抽芽開花囉！
+                        </p>
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex items-start gap-2">
+                                <span class="text-base">🍱</span>
+                                <p><strong id="wp-food-label" class="text-slate-900 font-black">習俗美食：</strong><span id="wp-food" class="text-slate-700 font-medium">吃春捲、咬春（蘿蔔），象徵把春天的活力吃進肚子裡。</span></p>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="text-base">💬</span>
+                                <p><strong id="wp-proverb-label" class="text-slate-900 font-black">農諺成語：</strong><span id="wp-proverb" class="text-amber-800 font-bold">「立春落雨透清明」</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 二十四節氣歌順口溜 / 英文版四季小詩 -->
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-3xl p-6 border-2 border-amber-200 storybook-card">
+                        <h3 class="text-lg font-black text-amber-900 mb-3 flex items-center gap-2">
+                            <span>🎵</span> <span id="song-title">二十四節氣歌（順口溜）</span>
+                        </h3>
+                        <div class="space-y-2 text-sm sm:text-base font-black">
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-emerald-200 text-emerald-900">
+                                <span id="song-tag-spring" class="text-xs px-2 py-0.5 bg-emerald-100 rounded-md flex-shrink-0">春</span>
+                                <span id="song-line-spring" class="leading-snug">春雨驚春清穀天，</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-teal-200 text-teal-900">
+                                <span id="song-tag-summer" class="text-xs px-2 py-0.5 bg-teal-100 rounded-md flex-shrink-0">夏</span>
+                                <span id="song-line-summer" class="leading-snug">夏滿芒夏暑相連，</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-orange-200 text-orange-900">
+                                <span id="song-tag-autumn" class="text-xs px-2 py-0.5 bg-orange-100 rounded-md flex-shrink-0">秋</span>
+                                <span id="song-line-autumn" class="leading-snug">秋處露秋寒霜降，</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-indigo-200 text-indigo-900">
+                                <span id="song-tag-winter" class="text-xs px-2 py-0.5 bg-indigo-100 rounded-md flex-shrink-0">冬</span>
+                                <span id="song-line-winter" class="leading-snug">冬雪雪冬小大寒。</span>
+                            </div>
+                        </div>
+                        <p id="song-tip" class="text-xs font-bold text-amber-800 mt-3 text-center">
+                            💡 記住這四句，就能輕鬆背出 24 個節氣的順序囉！
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：圖鑑學習區 ==================== -->
+        <section id="tab-gallery" class="hidden animate-fade-in-up space-y-6">
+            <!-- 季節分類頁籤 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <h2 id="gallery-title" class="text-xl font-black text-slate-900">📚 節氣插畫圖鑑</h2>
+                    <p id="gallery-subtitle" class="text-xs font-bold text-slate-600 mt-0.5">挑選一個季節，認識每個節氣的天氣、美食和有趣的俗諺！</p>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <button onclick="renderGallery('春')" data-season="春" class="season-filter-btn px-5 py-2 rounded-2xl text-sm font-black transition-all shadow-sm bg-emerald-600 text-white">🌸 春</button>
+                    <button onclick="renderGallery('夏')" data-season="夏" class="season-filter-btn px-5 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-teal-100 hover:text-teal-800">☀️ 夏</button>
+                    <button onclick="renderGallery('秋')" data-season="秋" class="season-filter-btn px-5 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-orange-100 hover:text-orange-800">🍁 秋</button>
+                    <button onclick="renderGallery('冬')" data-season="冬" class="season-filter-btn px-5 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-indigo-100 hover:text-indigo-800">❄️ 冬</button>
+                </div>
+            </div>
+
+            <!-- 圖鑑卡片網格 -->
+            <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 由 JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：30題大挑戰（互動測驗區） ==================== -->
+        <section id="tab-quiz" class="hidden animate-fade-in-up max-w-3xl mx-auto">
+            
+            <!-- 狀態 A：測驗開始畫面 -->
+            <div id="quiz-start-view" class="bg-white rounded-3xl p-6 sm:p-10 border-2 border-amber-200 storybook-card text-center space-y-6">
+                <div class="w-24 h-24 mx-auto bg-amber-100 rounded-full flex items-center justify-center text-5xl animate-float">
+                    🏆
+                </div>
+                <div class="space-y-2">
+                    <h2 id="quiz-start-title" class="text-2xl sm:text-3xl font-black text-slate-900">24節氣大挑戰！</h2>
+                    <p id="quiz-start-desc" class="text-slate-700 font-medium text-sm sm:text-base max-w-md mx-auto">
+                        準備好測試你的節氣知識了嗎？題目涵蓋季節分類、氣候變化、節氣美食、俗諺和動植物秘密喔！
+                    </p>
+                </div>
+
+                <!-- 選擇挑戰模式 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <button onclick="startQuiz('all')" class="group p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-600 transition-all text-left space-y-1">
+                        <div class="text-2xl mb-1">🌟</div>
+                        <div id="mode-all-title" class="text-lg font-black text-emerald-900 group-hover:text-white">全部 30 題完整挑戰</div>
+                        <div id="mode-all-desc" class="text-xs font-bold text-emerald-700 group-hover:text-emerald-100">挑戰最強稱號「節氣小博士」</div>
+                    </button>
+                    <button onclick="startQuiz('quick')" class="group p-5 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-500 transition-all text-left space-y-1">
+                        <div class="text-2xl mb-1">⚡</div>
+                        <div id="mode-quick-title" class="text-lg font-black text-amber-900 group-hover:text-white">隨機 10 題快問快答</div>
+                        <div id="mode-quick-desc" class="text-xs font-bold text-amber-700 group-hover:text-amber-100">輕鬆小試身手，隨時再來一局</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 狀態 B：答題進行中 -->
+            <div id="quiz-play-view" class="hidden space-y-5">
+                <!-- 頂部進度與分數 -->
+                <div class="bg-white rounded-2xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between text-sm font-black">
+                        <span class="text-slate-700"><span id="q-progress-prefix">第 </span><span id="q-current" class="text-amber-600 text-lg">1</span> / <span id="q-total">30</span><span id="q-progress-suffix"> 題</span></span>
+                        <span id="q-category" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-black">分類</span>
+                        <span class="text-emerald-700"><span id="q-score-label">得分：</span><span id="q-score" class="text-lg">0</span></span>
+                    </div>
+                    <!-- 進度條 -->
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="q-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width: 3%;"></div>
+                    </div>
+                </div>
+
+                <!-- 題目卡片 -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 storybook-card space-y-6">
+                    <h3 id="q-text" class="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+                        題目載入中...
+                    </h3>
+
+                    <!-- 選項按鈕容器 -->
+                    <div id="q-options" class="grid grid-cols-2 gap-3">
+                        <!-- JS 動態生成 -->
+                    </div>
+
+                    <!-- 作答後回饋解析框 -->
+                    <div id="q-feedback" class="hidden rounded-2xl p-4 sm:p-5 border-2 animate-pop">
+                        <div class="flex items-center gap-2 font-black text-lg mb-1" id="q-feedback-title">
+                            答對了！
+                        </div>
+                        <p id="q-feedback-explain" class="text-sm font-medium leading-relaxed text-slate-800"></p>
+                    </div>
+
+                    <!-- 下一題按鈕 -->
+                    <div class="flex justify-end pt-2">
+                        <button id="q-next-btn" onclick="nextQuestion()" class="hidden px-6 py-3 bg-slate-900 hover:bg-slate-700 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            下一題 ➜
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 狀態 C：結算成績單 -->
+            <div id="quiz-result-view" class="hidden bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-200 storybook-card space-y-6 text-center">
+                <div id="res-badge-icon" class="w-24 h-24 mx-auto bg-amber-100 rounded-full flex items-center justify-center text-5xl animate-pop">
+                    🎓
+                </div>
+                <div>
+                    <div id="res-title-label" class="text-sm font-bold text-slate-600">獲得稱號</div>
+                    <h2 id="res-title" class="text-3xl font-black text-amber-600 mt-1">節氣小博士</h2>
+                </div>
+                
+                <!-- 分數展示 -->
+                <div class="flex justify-center gap-6 bg-slate-50 py-4 px-6 rounded-2xl max-w-sm mx-auto border border-slate-200">
+                    <div>
+                        <div id="res-correct-label" class="text-xs font-bold text-slate-600">答對題數</div>
+                        <div class="text-2xl font-black text-emerald-700"><span id="res-correct">0</span> / <span id="res-total">30</span></div>
+                    </div>
+                    <div class="w-px bg-slate-300"></div>
+                    <div>
+                        <div id="res-score-label" class="text-xs font-bold text-slate-600">最終得分</div>
+                        <div id="res-score" class="text-2xl font-black text-amber-600">100</div>
+                    </div>
+                </div>
+
+                <!-- 按鈕區 -->
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button id="btn-retry-wrong" onclick="retryWrongQuestions()" class="hidden px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-md transition">
+                        <span id="btn-retry-prefix">🔄 錯題重練 (</span><span id="wrong-count">0</span><span id="btn-retry-suffix">題)</span>
+                    </button>
+                    <button id="btn-back-start" onclick="resetQuizToStart()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-2xl shadow-md transition">
+                        🏠 返回挑戰首頁
+                    </button>
+                </div>
+
+                <!-- 錯題回顧清單 -->
+                <div id="wrong-review-section" class="hidden text-left pt-4 border-t-2 border-slate-100 space-y-4">
+                    <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span>📝</span> <span id="wrong-review-title">錯題回顧與解析</span>
+                    </h3>
+                    <div id="wrong-review-list" class="space-y-3"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 頁尾（單排呈現） -->
+    <footer class="bg-white border-t-2 border-slate-200 py-5 mt-8 px-4">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-sm font-bold text-slate-700">
+            <a id="footer-brand-link" href="https://chtunggh.github.io/homepage/index.html" target="_blank" rel="noopener noreferrer" class="font-black text-slate-900 hover:text-amber-600 underline decoration-slate-300 underline-offset-4 transition-colors">智柏數位教育</a>
+            <span id="footer-copyright">© 2026 智柏數位教育工作室. 版權所有，未經授權請勿轉載。</span>
+            <button type="button" id="footer-line-btn" onclick="openLineQrModal()" class="text-emerald-700 hover:text-emerald-800 font-black underline decoration-emerald-300 underline-offset-4 transition-colors cursor-pointer">客服 LINE：@787ubyzm</button>
+        </div>
+    </footer>
+
+    <!-- LINE QR Code 彈跳視窗 -->
+    <div id="line-qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="closeLineQrModal(event)">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border-2 border-emerald-200 space-y-4 animate-pop" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h3 id="line-modal-title" class="text-lg font-black text-slate-900">💬 加入客服 LINE</h3>
+                <button type="button" onclick="closeLineQrModal()" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center transition">✕</button>
+            </div>
+            <p id="line-modal-desc" class="text-xs sm:text-sm font-bold text-slate-600">請掃描下方 QR Code 加入好友<br><span class="text-emerald-700 font-black">ID：@787ubyzm</span></p>
+            <div class="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border-2 border-emerald-100 shadow-inner flex items-center justify-center">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=https%3A%2F%2Fline.me%2FR%2Fti%2Fp%2F%40787ubyzm" alt="LINE @787ubyzm QR Code" class="w-full h-full object-contain rounded-lg" loading="lazy">
+            </div>
+            <div class="flex flex-col gap-2 pt-1">
+                <a href="https://line.me/R/ti/p/@787ubyzm" target="_blank" rel="noopener noreferrer" id="line-modal-open-btn" class="w-full px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-md transition">
+                    前往 LINE 加入好友
+                </a>
+                <button type="button" onclick="closeLineQrModal()" id="line-modal-close-btn" class="w-full px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-2xl transition text-sm">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 語系狀態與 UI 文案字典 ====================
+        let currentLang = 'zh';
+        let currentWheelIndex = 0;
+        let currentGallerySeason = '春';
+        let lastSelectedIdx = null;
+        let lastPraiseIdx = 0;
+
+        const uiText = {
+            zh: {
+                pageTitle: "24節氣探索與小測驗｜四季小達人",
+                brandTitle: "24節氣探索樂園",
+                brandSubtitle: "國小中高年級 • 四季小達人互動百科",
+                navHome: "🎡 節氣圓盤",
+                navGallery: "📚 圖鑑學習",
+                navQuiz: "🏆 30題挑戰",
+                fsLabel: "字",
+                fsSmall: "小",
+                fsMedium: "中",
+                fsLarge: "大",
+                heroBadge: "✨ 歡迎來到四季時光機",
+                heroTitle: "跟着太陽公公去旅行，<br class=\"hidden sm:inline\">認識老祖先的 24 個智慧時節！",
+                heroDesc: "地球繞太陽一圈是一年，古人把這一年平均分成 24 份，用來觀察天氣變化、農作物生長和吃美食的時機喔！點擊下方的圓盤節氣來探索吧！",
+                heroBtnGallery: "📖 逛逛圖鑑區",
+                heroBtnQuiz: "🎯 開始 30 題挑戰",
+                wheelHeading: "互動四季大圓盤",
+                wheelHint: "點擊節氣看介紹",
+                wheelCenterTitle: "24節氣",
+                wheelCenterSub: "點我探索",
+                legendSpring: "🌸 春季 (立春~穀雨)",
+                legendSummer: "☀️ 夏季 (立夏~大暑)",
+                legendAutumn: "🍁 秋季 (立秋~霜降)",
+                legendWinter: "❄️ 冬季 (立冬~大寒)",
+                seasonNames: { "春": "春季", "夏": "夏季", "秋": "秋季", "冬": "冬季" },
+                seasonBtns: { "春": "🌸 春", "夏": "☀️ 夏", "秋": "🍁 秋", "冬": "❄️ 冬" },
+                seasonBadge: (s, id) => `${s}季 • 第 ${id} 個節氣`,
+                datePrefix: "約 ",
+                foodLabel: "習俗美食：",
+                proverbLabel: "農諺成語：",
+                weatherLabel: "🌦️ 天氣與自然：",
+                galleryFoodLabel: "🍱 生活與美食：",
+                galleryProverbLabel: "俗諺：",
+                quoteOpen: "「",
+                quoteClose: "」",
+                songTitle: "二十四節氣歌（順口溜）",
+                songTags: { spring: "春", summer: "夏", autumn: "秋", winter: "冬" },
+                songLines: {
+                    spring: "春雨驚春清穀天，",
+                    summer: "夏滿芒夏暑相連，",
+                    autumn: "秋處露秋寒霜降，",
+                    winter: "冬雪雪冬小大寒。"
+                },
+                songTip: "💡 記住這四句，就能輕鬆背出 24 個節氣的順序囉！",
+                galleryTitle: "📚 節氣插畫圖鑑",
+                gallerySubtitle: "挑選一個季節，認識每個節氣的天氣、美食和有趣的俗諺！",
+                quizStartTitle: "24節氣大挑戰！",
+                quizStartDesc: "準備好測試你的節氣知識了嗎？題目涵蓋季節分類、氣候變化、節氣美食、俗諺和動植物秘密喔！",
+                modeAllTitle: "全部 30 題完整挑戰",
+                modeAllDesc: "挑戰最強稱號「節氣小博士」",
+                modeQuickTitle: "隨機 10 題快問快答",
+                modeQuickDesc: "輕鬆小試身手，隨時再來一局",
+                qPrefix: "第 ",
+                qSuffix: " 題",
+                qScoreLabel: "得分：",
+                praises: ["🎉 太棒了！完全正確！", "🌟 好厲害！節氣小天才！", "👏 答對了！繼續保持！"],
+                wrongTitle: (ans) => `💪 差一點點！正確答案是「${ans}」`,
+                explainPrefix: "💡 解析：",
+                nextBtn: "下一題 ➜",
+                finishBtn: "看我的成績單 🎉",
+                resTitleLabel: "獲得稱號",
+                resCorrectLabel: "答對題數",
+                resScoreLabel: "最終得分",
+                retryPrefix: "🔄 錯題重練 (",
+                retrySuffix: "題)",
+                backStart: "🏠 返回挑戰首頁",
+                wrongReviewTitle: "錯題回顧與解析",
+                yourAnswer: "你的答案：",
+                correctAnswer: "正確答案：",
+                titles: {
+                    s90: "超級節氣小博士",
+                    s75: "四季觀察大達人",
+                    s60: "節氣學習小尖兵",
+                    s0: "節氣萌新探險家"
+                }
+            },
+            en: {
+                pageTitle: "24 Solar Terms Explorer & Quiz",
+                brandTitle: "24 Solar Terms Park",
+                brandSubtitle: "Kids' Interactive Guide to the Four Seasons",
+                navHome: "🎡 Wheel",
+                navGallery: "📚 Gallery",
+                navQuiz: "🏆 30-Q Quiz",
+                fsLabel: "Size",
+                fsSmall: "S",
+                fsMedium: "M",
+                fsLarge: "L",
+                heroBadge: "✨ Welcome to the Four Seasons Time Machine",
+                heroTitle: "Travel with the Sun,<br class=\"hidden sm:inline\">Discover 24 Ancient Seasonal Milestones!",
+                heroDesc: "Ancient farmers divided Earth's yearly trip around the Sun into 24 solar terms to track weather, crops, and seasonal foods. Tap any term on the wheel below to explore!",
+                heroBtnGallery: "📖 Browse Gallery",
+                heroBtnQuiz: "🎯 Start 30-Q Quiz",
+                wheelHeading: "Interactive Solar Terms Wheel",
+                wheelHint: "Click a term to explore",
+                wheelCenterTitle: "24 Terms",
+                wheelCenterSub: "Explore",
+                legendSpring: "🌸 Spring (Start–Grain Rain)",
+                legendSummer: "☀️ Summer (Start–Great Heat)",
+                legendAutumn: "🍁 Autumn (Start–Frost)",
+                legendWinter: "❄️ Winter (Start–Great Cold)",
+                seasonNames: { "春": "Spring", "夏": "Summer", "秋": "Autumn", "冬": "Winter" },
+                seasonBtns: { "春": "🌸 Spring", "夏": "☀️ Summer", "秋": "🍁 Autumn", "冬": "❄️ Winter" },
+                seasonBadge: (s, id) => `${s} • Term #${id}`,
+                datePrefix: "Around ",
+                foodLabel: "Tradition & Food: ",
+                proverbLabel: "Proverb: ",
+                weatherLabel: "🌦️ Weather & Nature: ",
+                galleryFoodLabel: "🍱 Tradition & Food: ",
+                galleryProverbLabel: "Proverb: ",
+                quoteOpen: "\"",
+                quoteClose: "\"",
+                songTitle: "The 4-Season Memory Rhyme",
+                songTags: { spring: "Spr", summer: "Sum", autumn: "Aut", winter: "Win" },
+                songLines: {
+                    spring: "Spring wakes with rain and thunder's call; clear skies and grain rains bless them all.",
+                    summer: "Heat grows as summer grains turn bright; the longest day shines warm and light.",
+                    autumn: "Cool winds bring dew and autumn's glow; leaves turn red before the snow.",
+                    winter: "Winter brings snow and longest night; through bitter cold, spring comes in sight."
+                },
+                songTip: "💡 Say this rhyme aloud to remember the journey from Start of Spring to Great Cold!",
+                galleryTitle: "📚 Solar Terms Gallery",
+                gallerySubtitle: "Pick a season to learn about each term's weather, food, and proverbs!",
+                quizStartTitle: "24 Solar Terms Challenge!",
+                quizStartDesc: "Ready to test your knowledge? Questions cover seasons, weather, traditions, foods, proverbs, and nature!",
+                modeAllTitle: "Full 30-Question Challenge",
+                modeAllDesc: "Aim for the top title: Solar Terms Master",
+                modeQuickTitle: "Quick 10-Question Quiz",
+                modeQuickDesc: "A fun, fast warm-up anytime",
+                qPrefix: "Q ",
+                qSuffix: "",
+                qScoreLabel: "Score: ",
+                praises: ["🎉 Awesome! Spot on!", "🌟 Amazing! Season Genius!", "👏 Correct! Keep it up!"],
+                wrongTitle: (ans) => `💪 Almost! The correct answer is "${ans}"`,
+                explainPrefix: "💡 Fun Fact: ",
+                nextBtn: "Next ➜",
+                finishBtn: "See My Results 🎉",
+                resTitleLabel: "Title Earned",
+                resCorrectLabel: "Correct",
+                resScoreLabel: "Final Score",
+                retryPrefix: "🔄 Retry Wrong (",
+                retrySuffix: ")",
+                backStart: "🏠 Back to Quiz Home",
+                wrongReviewTitle: "Review Missed Questions",
+                yourAnswer: "Your answer: ",
+                correctAnswer: "Correct answer: ",
+                titles: {
+                    s90: "Solar Terms Grandmaster",
+                    s75: "Season Explorer Pro",
+                    s60: "Nature Scout",
+                    s0: "Curious Rookie"
+                }
+            }
+        };
+
+        // ==================== 字體大小切換 ====================
+        function setFontSize(size) {
+            document.documentElement.setAttribute('data-font-size', size);
+            try {
+                localStorage.setItem('solarTermsFontSize', size);
+            } catch (e) {}
+
+            document.querySelectorAll('.fs-btn').forEach(btn => {
+                btn.className = 'fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60';
+            });
+            const activeBtn = document.getElementById(`fs-${size}`);
+            if (activeBtn) {
+                activeBtn.className = 'fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm';
+            }
+        }
+
+        // ==================== 語言切換 ====================
+        function setLanguage(lang) {
+            currentLang = (lang === 'en') ? 'en' : 'zh';
+            document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+            try {
+                localStorage.setItem('solarTermsLang', currentLang);
+            } catch (e) {}
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = 'lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60';
+            });
+            const activeLangBtn = document.getElementById(`lang-${currentLang}`);
+            if (activeLangBtn) {
+                activeLangBtn.className = 'lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm';
+            }
+
+            const t = uiText[currentLang];
+            document.title = t.pageTitle;
+            document.getElementById('brand-title').textContent = t.brandTitle;
+            document.getElementById('brand-subtitle').textContent = t.brandSubtitle;
+            document.getElementById('nav-home').textContent = t.navHome;
+            document.getElementById('nav-gallery').textContent = t.navGallery;
+            document.getElementById('nav-quiz').textContent = t.navQuiz;
+            document.getElementById('fs-label').textContent = t.fsLabel;
+            document.getElementById('fs-small').textContent = t.fsSmall;
+            document.getElementById('fs-medium').textContent = t.fsMedium;
+            document.getElementById('fs-large').textContent = t.fsLarge;
+
+            document.getElementById('hero-badge').textContent = t.heroBadge;
+            document.getElementById('hero-title').innerHTML = t.heroTitle;
+            document.getElementById('hero-desc').textContent = t.heroDesc;
+            document.getElementById('hero-btn-gallery').textContent = t.heroBtnGallery;
+            document.getElementById('hero-btn-quiz').textContent = t.heroBtnQuiz;
+
+            document.getElementById('wheel-heading').textContent = t.wheelHeading;
+            document.getElementById('wheel-hint').textContent = t.wheelHint;
+            document.getElementById('legend-spring').textContent = t.legendSpring;
+            document.getElementById('legend-summer').textContent = t.legendSummer;
+            document.getElementById('legend-autumn').textContent = t.legendAutumn;
+            document.getElementById('legend-winter').textContent = t.legendWinter;
+
+            document.getElementById('wp-food-label').textContent = t.foodLabel;
+            document.getElementById('wp-proverb-label').textContent = t.proverbLabel;
+
+            document.getElementById('song-title').textContent = t.songTitle;
+            document.getElementById('song-tag-spring').textContent = t.songTags.spring;
+            document.getElementById('song-tag-summer').textContent = t.songTags.summer;
+            document.getElementById('song-tag-autumn').textContent = t.songTags.autumn;
+            document.getElementById('song-tag-winter').textContent = t.songTags.winter;
+            document.getElementById('song-line-spring').textContent = t.songLines.spring;
+            document.getElementById('song-line-summer').textContent = t.songLines.summer;
+            document.getElementById('song-line-autumn').textContent = t.songLines.autumn;
+            document.getElementById('song-line-winter').textContent = t.songLines.winter;
+            document.getElementById('song-tip').textContent = t.songTip;
+
+            document.getElementById('gallery-title').textContent = t.galleryTitle;
+            document.getElementById('gallery-subtitle').textContent = t.gallerySubtitle;
+
+            document.getElementById('quiz-start-title').textContent = t.quizStartTitle;
+            document.getElementById('quiz-start-desc').textContent = t.quizStartDesc;
+            document.getElementById('mode-all-title').textContent = t.modeAllTitle;
+            document.getElementById('mode-all-desc').textContent = t.modeAllDesc;
+            document.getElementById('mode-quick-title').textContent = t.modeQuickTitle;
+            document.getElementById('mode-quick-desc').textContent = t.modeQuickDesc;
+
+            document.getElementById('q-progress-prefix').textContent = t.qPrefix;
+            document.getElementById('q-progress-suffix').textContent = t.qSuffix;
+            document.getElementById('q-score-label').textContent = t.qScoreLabel;
+
+            document.getElementById('res-title-label').textContent = t.resTitleLabel;
+            document.getElementById('res-correct-label').textContent = t.resCorrectLabel;
+            document.getElementById('res-score-label').textContent = t.resScoreLabel;
+            document.getElementById('btn-retry-prefix').textContent = t.retryPrefix;
+            document.getElementById('btn-retry-suffix').textContent = t.retrySuffix;
+            document.getElementById('btn-back-start').textContent = t.backStart;
+            document.getElementById('wrong-review-title').textContent = t.wrongReviewTitle;
+
+            // 重新繪製圓盤、預覽卡、圖鑑與測驗狀態
+            drawSolarWheel();
+            selectWheelTerm(currentWheelIndex, false);
+            renderGallery(currentGallerySeason);
+
+            const playVisible = !document.getElementById('quiz-play-view').classList.contains('hidden');
+            const resultVisible = !document.getElementById('quiz-result-view').classList.contains('hidden');
+            if (playVisible && currentQuestions.length > 0) {
+                renderQuestionContent(true);
+            } else if (resultVisible && currentQuestions.length > 0) {
+                showResults();
+            }
+        }
+
+        // ==================== 完整 24 節氣資料庫 ====================
+        const solarTermsData = [
+            // 春季 (6)
+            { id: 1, name: "立春", season: "春", date: "2月3-5日", emoji: "🌱", tag: "春天報到，萬物甦醒", weather: "寒冬即將過去，白晝開始變長，微風帶來一絲溫暖的氣息，大自然準備抽芽開花囉！", food: "吃春捲、咬春（蘿蔔），象徵把春天的活力吃進肚子裡。", proverb: "立春落雨透清明",
+              en: { name: "Start of Spring", wheel: "Start Spring", date: "Feb 3–5", tag: "Spring arrives, nature wakes", weather: "Cold winter begins to fade, days grow longer, and gentle breezes wake up trees and flowers.", food: "Eating spring rolls and crisp radish (\"Biting Spring\") to welcome fresh energy.", proverb: "Rain on Start of Spring lasts till Pure Brightness." } },
+            { id: 2, name: "雨水", season: "春", date: "2月18-20日", emoji: "🌧️", tag: "春雨綿綿，滋潤大地", weather: "氣溫回升，降水量開始增加，天上的水氣不再變成雪，而是化作溫柔的春雨落下。", food: "喝溫熱的薑茶或吃蓮子粥，保護脾胃、適應潮濕天氣。", proverb: "雨水連綿是豐年",
+              en: { name: "Rain Water", wheel: "Rain Water", date: "Feb 18–20", tag: "Soft spring rains nourish Earth", weather: "Temperatures warm up and rainfall increases. Moisture turns into gentle spring rain instead of snow.", food: "Warm ginger tea and lotus seed porridge to stay cozy in damp weather.", proverb: "Steady spring rain brings a rich harvest." } },
+            { id: 3, name: "驚蟄", season: "春", date: "3月5-7日", emoji: "⚡", tag: "春雷響起，昆蟲起床", weather: "天空開始打春雷，震動大地，把冬眠躲在土裡的小動物和昆蟲都叫醒啦！", food: "吃水梨（諧音「離」，遠離害蟲），有些地方會祭拜白虎。", proverb: "驚蟄聞雷米如泥",
+              en: { name: "Awakening of Insects", wheel: "Wake Insects", date: "Mar 5–7", tag: "Spring thunder wakes bugs", weather: "Spring thunder rumbles across the sky, waking hibernating insects and animals underground.", food: "Eating sweet pears to \"chase away\" pests and keep throats healthy.", proverb: "Thunder in early March promises plenty of grain." } },
+            { id: 4, name: "春分", season: "春", date: "3月20-22日", emoji: "⚖️", tag: "晝夜等長，春天一半", weather: "太陽直射赤道，這一天白天和黑夜的時間一樣長！氣溫不冷不熱，百花盛開。", food: "吃春菜（野菜），有些小朋友會在這天玩「立蛋」遊戲喔！", proverb: "春分落雨落到清明",
+              en: { name: "Spring Equinox", wheel: "Spring Eqx", date: "Mar 20–22", tag: "Day and night are equal", weather: "Sunlight hits the equator directly, making day and night the same length as flowers bloom everywhere.", food: "Wild spring greens and playing the fun \"egg-balancing\" game!", proverb: "Rain on Spring Equinox often lasts till April." } },
+            { id: 5, name: "清明", season: "春", date: "4月4-6日", emoji: "🌿", tag: "天清地明，掃墓踏青", weather: "天氣變得清朗明亮，草木長得非常茂盛，最適合全家一起出門郊遊踏青。", food: "吃潤餅、草仔粿，既方便攜帶又能紀念祖先。", proverb: "清明時節雨紛紛",
+              en: { name: "Pure Brightness", wheel: "Pure Bright", date: "Apr 4–6", tag: "Clear skies & spring outings", weather: "Skies turn bright and grass grows lush—perfect for family hikes and honoring ancestors.", food: "Popiah (spring rolls) and mugwort rice cakes, easy to pack for picnics.", proverb: "A drizzling rain falls during Pure Brightness." } },
+            { id: 6, name: "穀雨", season: "春", date: "4月19-21日", emoji: "🍵", tag: "雨生百穀，春天的尾巴", weather: "雨水非常充沛，剛好幫助稻穀和農作物快速長大，是春天最後一個節氣。", food: "喝「穀雨茶」（春茶），據說清香又明目喔！", proverb: "穀雨補老母",
+              en: { name: "Grain Rain", wheel: "Grain Rain", date: "Apr 19–21", tag: "Rain feeds young crops", weather: "Plentiful rain helps rice and grains sprout fast. This is the final term of spring.", food: "Freshly picked spring tea (\"Grain Rain Tea\"), fragrant and refreshing.", proverb: "Grain Rain nourishes crops and elders alike." } },
+
+            // 夏季 (6)
+            { id: 7, name: "立夏", season: "夏", date: "5月5-7日", emoji: "👒", tag: "夏天開始，氣溫升高", weather: "陽光變得熾熱，氣溫明顯上升，雷雨也變多了，植物開始拼命長高。", food: "吃立夏蛋（茶葉蛋）、米苔目或涼拌菜，補充體力。", proverb: "立夏不下，旱到麥罷",
+              en: { name: "Start of Summer", wheel: "Start Summer", date: "May 5–7", tag: "Summer begins, sun gets hot", weather: "Sunlight grows stronger, thunderstorms appear more often, and plants shoot up fast.", food: "Tea eggs, rice noodles, and cool salads to keep energy up.", proverb: "Without rain as summer starts, dry fields stay thirsty." } },
+            { id: 8, name: "小滿", season: "夏", date: "5月20-22日", emoji: "🌦️", tag: "稻穗飽滿，梅雨來臨", weather: "夏天的麥子和稻穀開始結實飽滿，但還沒完全成熟；台灣通常在這時進入梅雨季。", food: "吃苦瓜等清涼食材，幫助身體消暑降火。", proverb: "小滿雨水相趕",
+              en: { name: "Grain Full", wheel: "Grain Full", date: "May 20–22", tag: "Grains plump up, plum rains", weather: "Summer rice and wheat begin to plump up, and Taiwan's rainy plum season usually arrives.", food: "Bitter melon and cooling dishes to beat the rising humidity.", proverb: "During Grain Full, rain clouds race one another." } },
+            { id: 9, name: "芒種", season: "夏", date: "6月5-7日", emoji: "🌾", tag: "有芒作物，準備收割", weather: "天氣又悶又熱，有長長芒刺的稻子、麥子成熟了，是農夫非常忙碌的季節。", food: "喝青梅汁（煮梅），酸酸甜甜生津止渴。", proverb: "芒種夏至，檨仔（芒果）落蒂",
+              en: { name: "Grain in Ear", wheel: "Grain in Ear", date: "Jun 5–7", tag: "Awned crops ready to harvest", weather: "Warm and humid days arrive as bearded rice and wheat ripen—busy harvest time for farmers!", food: "Sweet-and-sour green plum juice to quench your thirst.", proverb: "When Grain in Ear meets Solstice, mangoes ripen!" } },
+            { id: 10, name: "夏至", season: "夏", date: "6月21-22日", emoji: "☀️", tag: "白天最長，黑夜最短", weather: "太陽直射北回歸線，這天是一整年中「白天最長」的日子，陽光超級熱情！", food: "吃涼麵、冬瓜湯和西瓜，台灣也有「冬至圓、夏至麵」的說法。", proverb: "夏至風颱就出世",
+              en: { name: "Summer Solstice", wheel: "Summer Sol", date: "Jun 21–22", tag: "Longest day of the year", weather: "The Sun shines directly overhead at the Tropic of Cancer, creating the year's longest daylight.", food: "Cold noodles, winter melon soup, and juicy watermelon!", proverb: "Typhoon season wakes after Summer Solstice." } },
+            { id: 11, name: "小暑", season: "夏", date: "7月6-8日", emoji: "🥵", tag: "開始炎熱，防曬補水", weather: "天氣越來越熱，但還沒到達一年當中最熱的時候，吹來的風都帶著熱氣。", food: "吃蓮藕、綠豆湯，清熱又解渴。", proverb: "小暑過，一日熱三分",
+              en: { name: "Minor Heat", wheel: "Minor Heat", date: "Jul 6–8", tag: "Getting hot—drink water!", weather: "Days feel hotter and hotter, though the hottest peak is still coming. Even the breeze is warm.", food: "Lotus root and chilled mung bean soup to cool down.", proverb: "After Minor Heat, each day grows warmer." } },
+            { id: 12, name: "大暑", season: "夏", date: "7月22-24日", emoji: "🔥", tag: "最熱的時候，小心中暑", weather: "一年當中最炎熱的時期！午後常有大雷雨，太陽下像在蒸三溫暖一樣。", food: "吃仙草冰、鳳梨（台灣大暑鳳梨最甜！）。", proverb: "大暑大熱，雷陣雨多",
+              en: { name: "Major Heat", wheel: "Major Heat", date: "Jul 22–24", tag: "Hottest time of the year", weather: "The peak of summer heat! Afternoon thunderstorms often cool down the steamy air.", food: "Grass jelly ice and sweet Taiwanese pineapples.", proverb: "Scorching days bring sudden summer storms." } },
+
+            // 秋季 (6)
+            { id: 13, name: "立秋", season: "秋", date: "8月7-9日", emoji: "🍃", tag: "秋天報到，早晚微涼", weather: "雖然白天還是很熱（稱為秋老虎），但早晚的風已經慢慢帶有一絲涼意。", food: "「貼秋膘」吃點營養的肉類，或吃香甜的水梨潤肺。", proverb: "立秋無雨，秋收減半",
+              en: { name: "Start of Autumn", wheel: "Start Autumn", date: "Aug 7–9", tag: "Autumn starts, cool nights", weather: "Afternoons can still feel hot, yet morning and evening breezes hint at cooler days ahead.", food: "Hearty meats and juicy pears to nourish the body for autumn.", proverb: "No rain on Start of Autumn means smaller harvests." } },
+            { id: 14, name: "處暑", season: "秋", date: "8月22-24日", emoji: "🌬️", tag: "暑氣停止，天氣轉爽", weather: "「處」是停止的意思，代表炎熱的夏天要離開了，秋高氣爽的日子準備開始。", food: "吃鴨肉、梨子，滋潤因為換季而乾燥的喉嚨。", proverb: "處暑，會曝死老鼠（仍會炎熱）",
+              en: { name: "End of Heat", wheel: "End of Heat", date: "Aug 22–24", tag: "Summer heat begins to stop", weather: "The fierce heat finally starts to retreat, bringing crisp skies and refreshing breezes.", food: "Roast duck and pears to soothe dry seasonal air.", proverb: "Even at End of Heat, midday sun can still sizzle." } },
+            { id: 15, name: "白露", season: "秋", date: "9月7-9日", emoji: "💧", tag: "早晚溫差大，凝結露珠", weather: "晚上變涼了，清晨可以看到花草葉子上掛著晶瑩剔透的小露珠。", food: "吃龍眼（台灣說法：白露吃龍眼，一顆抵一顆雞蛋！）。", proverb: "白露身不露，寒露腳不露",
+              en: { name: "White Dew", wheel: "White Dew", date: "Sep 7–9", tag: "Morning dew sparkles on grass", weather: "Cooler nights turn moisture into sparkling dewdrops on leaves and grass every morning.", food: "Sweet longan fruit—one longan is said to be as nourishing as an egg!", proverb: "Cover your shoulders at White Dew, your feet at Cold Dew." } },
+            { id: 16, name: "秋分", season: "秋", date: "9月22-24日", emoji: "🌕", tag: "晝夜等長，秋意濃厚", weather: "和春分一樣，這一天白天跟黑夜一樣長！過了這天，晚上會越來越長。", food: "吃柚子、秋蟹、月餅，享受豐收的秋日美味。", proverb: "秋分天氣白雲多",
+              en: { name: "Autumn Equinox", wheel: "Autumn Eqx", date: "Sep 22–24", tag: "Equal day & night again", weather: "Just like in spring, day and night are equal length. Afterwards, nights grow longer!", food: "Pomelos, autumn crabs, and mooncakes to celebrate harvest.", proverb: "White clouds drift high at Autumn Equinox." } },
+            { id: 17, name: "寒露", season: "秋", date: "10月8-9日", emoji: "🍂", tag: "露水變寒，添件外套", weather: "氣溫更低了，清晨的露水摸起來冰冰涼涼的，記得早晚出門要加件薄外套。", food: "喝菊花茶、吃柿子，秋天柿子紅通通的超好吃！", proverb: "寒露驚秋晚，朝露漸成霜",
+              en: { name: "Cold Dew", wheel: "Cold Dew", date: "Oct 8–9", tag: "Chilly dew—grab a jacket", weather: "Dewdrops turn icy cold at dawn. Time to add a light jacket in the morning and evening.", food: "Chrysanthemum tea and bright orange autumn persimmons.", proverb: "As autumn deepens, cold dew hints at frost." } },
+            { id: 18, name: "霜降", season: "秋", date: "10月23-24日", emoji: "🍁", tag: "秋天的尾巴，楓葉轉紅", weather: "天氣變得寒冷乾燥，高山上開始可能結霜，楓葉也漸漸換上火紅的衣服。", food: "吃柿子（不會流鼻涕的習俗）、栗子、地瓜。", proverb: "霜降，風颱走去藏",
+              en: { name: "Frost's Descent", wheel: "Frost", date: "Oct 23–24", tag: "Frost forms & maples turn red", weather: "Crisp, dry air brings frost to high mountains and turns maple leaves fiery red.", food: "Persimmons, roasted chestnuts, and sweet potatoes.", proverb: "When frost arrives, typhoons hide away." } },
+
+            // 冬季 (6)
+            { id: 19, name: "立冬", season: "冬", date: "11月7-8日", emoji: "🍲", tag: "冬天開始，進補暖身", weather: "冬季正式開始！北方吹來的東北季風變強，天氣明顯轉涼。", food: "「立冬補冬」，吃薑母鴨、羊肉爐或麻油雞暖暖身子。", proverb: "立冬補冬，補嘴空",
+              en: { name: "Start of Winter", wheel: "Start Winter", date: "Nov 7–8", tag: "Winter starts, time for soup", weather: "Winter officially begins! Stronger northern winds bring noticeably cooler weather.", food: "Warm herbal soups like ginger duck, sesame oil chicken, and lamb hotpot.", proverb: "Warm your tummy as winter arrives." } },
+            { id: 20, name: "小雪", season: "冬", date: "11月22-23日", emoji: "🌨️", tag: "氣溫下降，高山飄雪", weather: "北方寒冷國家開始下小雪，台灣平地則是變得濕濕冷冷的，記得保暖。", food: "吃溫熱的湯品、醃漬蔬菜（如芥菜、蘿蔔乾）。", proverb: "小雪小到，大雪大到（指烏魚群）",
+              en: { name: "Minor Snow", wheel: "Minor Snow", date: "Nov 22–23", tag: "Light snow on high peaks", weather: "Light snow falls in colder northern lands, while Taiwan turns chilly and damp.", food: "Hot broths and preserved greens like pickled mustard and radish.", proverb: "At Minor Snow, mullet fish begin to arrive." } },
+            { id: 21, name: "大雪", season: "冬", date: "12月6-8日", emoji: "🐟", tag: "天氣寒冷，烏魚迴游", weather: "天氣更加寒冷，台灣的玉山等高山有機會下雪，海裡也有肥美的烏魚游來。", food: "吃烏魚子、紅棗茶，補充冬天需要的熱量。", proverb: "大雪大到（烏魚報到）",
+              en: { name: "Major Snow", wheel: "Major Snow", date: "Dec 6–8", tag: "Cold winds & mullet fish", weather: "Deepening chill brings snow chances to high peaks like Yushan and draws plump mullet fish.", food: "Mullet roe and warm red date tea for winter energy.", proverb: "Major Snow brings schools of mullet to shore." } },
+            { id: 22, name: "冬至", season: "冬", date: "12月21-23日", emoji: "🍡", tag: "黑夜最長，吃湯圓長一歲", weather: "這一天是一年中「白天最短、黑夜最長」的日子！過了今天白天又會慢慢變長。", food: "吃紅白小湯圓或包餡大湯圓，象徵團圓、長大一歲！", proverb: "冬至大如年",
+              en: { name: "Winter Solstice", wheel: "Winter Sol", date: "Dec 21–23", tag: "Longest night & sweet tangyuan", weather: "The shortest day and longest night of the year! After today, daylight slowly grows again.", food: "Sweet glutinous rice balls (tangyuan)—a symbol of family reunion and growing a year older.", proverb: "Winter Solstice is as important as New Year!" } },
+            { id: 23, name: "小寒", season: "冬", date: "1月5-7日", emoji: "🧣", tag: "天氣非常冷，戴好圍巾", weather: "寒流一波接一波，早晨出門會覺得空氣冰冰的，是冬天非常寒冷的時期。", food: "吃臘八粥（多種豆類與穀物煮成的暖粥）、地瓜湯。", proverb: "小寒大寒，冷成冰團",
+              en: { name: "Minor Cold", wheel: "Minor Cold", date: "Jan 5–7", tag: "Bitter cold—wear a scarf", weather: "Cold fronts roll in one after another, making morning air crisp and icy.", food: "Warm Laba porridge (beans & grains) and ginger sweet potato soup.", proverb: "Minor Cold and Major Cold freeze water into ice." } },
+            { id: 24, name: "大寒", season: "冬", date: "1月20-21日", emoji: "❄️", tag: "一年最冷，迎接新年", weather: "24 節氣的最後一個！天氣冷到極點，過完大寒很快就要迎接春節和立春囉。", food: "吃八寶飯、燉湯，準備開心大掃除迎接農曆過年！", proverb: "大寒不寒，人馬不安",
+              en: { name: "Major Cold", wheel: "Major Cold", date: "Jan 20–21", tag: "Coldest days before New Year", weather: "The 24th and final solar term! After this icy peak, Lunar New Year and spring are right around the corner.", food: "Eight-treasure sweet rice and slow-simmered soups while cleaning for New Year.", proverb: "A freezing Major Cold signals a healthy year ahead." } }
+        ];
+
+        // ==================== 完整 30 題精選測驗題庫 ====================
+        const quizDatabase = [
+            // 排序與日期 (6題)
+            { cat: "排序與日期", q: "一年 24 個節氣中，「第一個」節氣是哪一個？", opts: ["春分", "立春", "雨水", "大寒"], ans: 1, exp: "「立春」代表春天的開始，是 24 節氣的第一個節氣，通常在每年國曆 2 月 3 到 5 日左右。",
+              en: { cat: "Order & Dates", q: "Which solar term is the very FIRST of the 24 solar terms in a year?", opts: ["Spring Equinox", "Start of Spring", "Rain Water", "Major Cold"], exp: "Start of Spring (Lichun) opens the 24 solar terms around February 3–5 each year." } },
+            { cat: "排序與日期", q: "24 個節氣中，「最後一個」節氣是哪一個？", opts: ["冬至", "小寒", "大寒", "立冬"], ans: 2, exp: "「大寒」是一年中最後一個節氣（約 1 月 20-21 日），過完大寒就要迎接春天「立春」囉！",
+              en: { cat: "Order & Dates", q: "Which solar term is the very LAST of the 24 solar terms?", opts: ["Winter Solstice", "Minor Cold", "Major Cold", "Start of Winter"], exp: "Major Cold (Dahan, Jan 20–21) ends the cycle before Start of Spring returns!" } },
+            { cat: "排序與日期", q: "二十四節氣歌的第一句「春雨驚春清穀天」，其中的「清」指的是哪個節氣？", opts: ["清涼", "清風", "清明", "清水"], ans: 2, exp: "「春雨驚春清穀天」依序是：立春、雨水、驚蟄、春分、清明、穀雨。",
+              en: { cat: "Order & Dates", q: "In the Chinese spring rhyme \"春雨驚春清穀天\", which solar term does \"清\" stand for?", opts: ["Cool Breeze", "Clear Wind", "Pure Brightness", "Clear Water"], exp: "The spring terms in order are Start of Spring, Rain Water, Awakening of Insects, Spring Equinox, Pure Brightness (Qingming), and Grain Rain." } },
+            { cat: "排序與日期", q: "通常在每年國曆 6 月 21 或 22 日的節氣是哪一個？", opts: ["立夏", "夏至", "大暑", "芒種"], ans: 1, exp: "「夏至」通常在 6 月 21-22 日，是太陽直射北回歸線的日子。",
+              en: { cat: "Order & Dates", q: "Which solar term usually falls on June 21 or 22 each year?", opts: ["Start of Summer", "Summer Solstice", "Major Heat", "Grain in Ear"], exp: "Summer Solstice falls on June 21–22 when the Sun sits directly over the Tropic of Cancer." } },
+            { cat: "排序與日期", q: "「秋處露秋寒霜降」中，哪兩個字是屬於秋天但代表「露水」的節氣？", opts: ["白露、寒露", "雨水、白露", "小露、大露", "秋露、霜露"], ans: 0, exp: "秋季的「露」是指白露，而「寒」指的是寒露，都是形容早晚溫差大凝結露珠的現象。",
+              en: { cat: "Order & Dates", q: "Which two autumn solar terms are named after \"dew\"?", opts: ["White Dew & Cold Dew", "Rain Water & White Dew", "Minor Dew & Major Dew", "Autumn Dew & Frost"], exp: "White Dew and Cold Dew both describe moisture turning into morning dewdrops as nights turn chilly." } },
+            { cat: "排序與日期", q: "古代人制定 24 節氣主要是根據什麼在天空中的位置變化？", opts: ["月亮的圓缺", "太陽的位置", "北極星的位置", "雲朵的形狀"], ans: 1, exp: "24 節氣是根據地球繞太陽公轉（太陽在黃道上的位置）來劃分的，所以它們的國曆日期幾乎每年都固定！",
+              en: { cat: "Order & Dates", q: "What did ancient astronomers track to create the 24 solar terms?", opts: ["Phases of the Moon", "Position of the Sun", "The North Star", "Shapes of clouds"], exp: "The 24 solar terms follow Earth's orbit around the Sun, so their calendar dates stay nearly the same every year." } },
+
+            // 四季分類 (5題)
+            { cat: "四季分類", q: "下列哪一個節氣屬於「春季」？", opts: ["芒種", "穀雨", "處暑", "白露"], ans: 1, exp: "穀雨（約 4 月 20 日）是春天的最後一個節氣，代表雨水滋潤稻穀生長。",
+              en: { cat: "Seasons", q: "Which of the following solar terms belongs to SPRING?", opts: ["Grain in Ear", "Grain Rain", "End of Heat", "White Dew"], exp: "Grain Rain (around April 20) is the final term of spring." } },
+            { cat: "四季分類", q: "下列哪一個節氣屬於「冬季」？", opts: ["霜降", "寒露", "大雪", "秋分"], ans: 2, exp: "大雪是冬季的節氣（約 12 月 6-8 日）；霜降、寒露、秋分都屬於秋季。",
+              en: { cat: "Seasons", q: "Which of the following solar terms belongs to WINTER?", opts: ["Frost's Descent", "Cold Dew", "Major Snow", "Autumn Equinox"], exp: "Major Snow (Dec 6–8) is a winter term; the other three belong to autumn." } },
+            { cat: "四季分類", q: "「處暑」這個節氣是屬於哪一個季節？", opts: ["春季", "夏季", "秋季", "冬季"], ans: 2, exp: "「處暑」是秋季的第二個節氣，意思是暑氣到這裡就準備停止囉！",
+              en: { cat: "Seasons", q: "Which season does \"End of Heat\" (Chushu) belong to?", opts: ["Spring", "Summer", "Autumn", "Winter"], exp: "End of Heat is the second solar term of autumn—it signals that summer heat is stepping back!" } },
+            { cat: "四季分類", q: "下列哪一組節氣「全部都是夏季」？", opts: ["立夏、小滿、芒種", "穀雨、夏至、大暑", "立夏、立秋、大暑", "驚蟄、小暑、芒種"], ans: 0, exp: "夏季六個節氣依序是：立夏、小滿、芒種、夏至、小暑、大暑。",
+              en: { cat: "Seasons", q: "Which group contains ONLY SUMMER solar terms?", opts: ["Start of Summer, Grain Full, Grain in Ear", "Grain Rain, Summer Solstice, Major Heat", "Start of Summer, Start of Autumn, Major Heat", "Awakening of Insects, Minor Heat, Grain in Ear"], exp: "The six summer terms are Start of Summer, Grain Full, Grain in Ear, Summer Solstice, Minor Heat, and Major Heat." } },
+            { cat: "四季分類", q: "「霜降」是哪一個季節的最後一個節氣？", opts: ["春季", "夏季", "秋季", "冬季"], ans: 2, exp: "霜降是秋季的最後一個節氣，接著就要迎接「立冬」了。",
+              en: { cat: "Seasons", q: "\"Frost's Descent\" is the final solar term of which season?", opts: ["Spring", "Summer", "Autumn", "Winter"], exp: "Frost's Descent wraps up autumn right before Start of Winter." } },
+
+            // 氣候與自然現象 (6題)
+            { cat: "氣候現象", q: "一年之中，「白天最長、黑夜最短」的是哪一個節氣？", opts: ["春分", "夏至", "秋分", "冬至"], ans: 1, exp: "夏至當天太陽直射北回歸線，對北半球的我們來說是白天時間最長的一天。",
+              en: { cat: "Weather & Nature", q: "Which solar term has the LONGEST day and shortest night of the year?", opts: ["Spring Equinox", "Summer Solstice", "Autumn Equinox", "Winter Solstice"], exp: "On Summer Solstice, the Sun shines directly over the Tropic of Cancer, giving the Northern Hemisphere its longest day." } },
+            { cat: "氣候現象", q: "一年之中，「白天最短、黑夜最長」的是哪一個節氣？", opts: ["立冬", "冬至", "小寒", "大寒"], ans: 1, exp: "冬至當天黑夜最長，過完冬至之後，白天就會開始慢慢變長囉！",
+              en: { cat: "Weather & Nature", q: "Which solar term has the SHORTEST day and longest night of the year?", opts: ["Start of Winter", "Winter Solstice", "Minor Cold", "Major Cold"], exp: "Winter Solstice brings the longest night, and daylight slowly increases afterward." } },
+            { cat: "氣候現象", q: "有哪兩個節氣的「白天和黑夜時間一樣長」？", opts: ["立春與立秋", "春分與秋分", "夏至與冬至", "小暑與小寒"], ans: 1, exp: "「分」有平分的意思，春分和秋分當天，太陽直射赤道，全球晝夜等長！",
+              en: { cat: "Weather & Nature", q: "On which two solar terms are day and night EQUAL in length?", opts: ["Start of Spring & Autumn", "Spring & Autumn Equinox", "Summer & Winter Solstice", "Minor Heat & Minor Cold"], exp: "At both equinoxes, sunlight hits the equator straight on, splitting day and night evenly." } },
+            { cat: "氣候現象", q: "「處暑」中的「處」字，正確的意思是什麼？", opts: ["到處都是", "停止、結束", "處理事情", "處罰"], ans: 1, exp: "「處」是停止、隱藏的意思，代表炎熱的暑氣即將停止。",
+              en: { cat: "Weather & Nature", q: "In the Chinese name \"處暑\" (End of Heat), what does \"處\" mean?", opts: ["Everywhere", "To stop / end", "To fix", "To punish"], exp: "\"處\" means to stop or retreat, marking the end of intense summer heat." } },
+            { cat: "氣候現象", q: "一年當中通常「最炎熱」的節氣是哪一個？", opts: ["立夏", "夏至", "小暑", "大暑"], ans: 3, exp: "大暑（約 7 月 22-24 日）是一年中最酷熱的時期，出門一定要防曬多喝水。",
+              en: { cat: "Weather & Nature", q: "Which solar term is usually the HOTTEST time of the year?", opts: ["Start of Summer", "Summer Solstice", "Minor Heat", "Major Heat"], exp: "Major Heat (July 22–24) is peak summer heat—remember sunscreen and plenty of water!" } },
+            { cat: "氣候現象", q: "哪一個節氣開始，天氣變得早晚溫差大，清晨草葉上常出現晶瑩的小露珠？", opts: ["白露", "雨水", "清明", "小滿"], ans: 0, exp: "白露時夜晚氣溫下降明顯，水氣遇到冷空氣就在草木上凝結成露珠了。",
+              en: { cat: "Weather & Nature", q: "During which solar term do cool nights form sparkling dewdrops on grass each morning?", opts: ["White Dew", "Rain Water", "Pure Brightness", "Grain Full"], exp: "During White Dew, big temperature drops overnight condense moisture into morning dew." } },
+
+            // 節氣習俗與美食 (6題)
+            { cat: "習俗與美食", q: "台灣傳統習俗中，「冬至」這一天家家戶戶最常吃什麼美食？", opts: ["粽子", "月餅", "湯圓", "潤餅"], ans: 2, exp: "冬至吃湯圓象徵「團圓」，而且傳統上說法是吃了湯圓就代表又長大一歲喔！",
+              en: { cat: "Food & Customs", q: "What traditional food do families in Taiwan love eating on Winter Solstice?", opts: ["Rice dumplings", "Mooncakes", "Tangyuan (rice balls)", "Spring rolls"], exp: "Eating round tangyuan symbolizes family reunion and turning one year older!" } },
+            { cat: "習俗與美食", q: "「立春」這一天，大家會吃春捲或咬蘿蔔，這個有趣的習俗叫做什麼？", opts: ["咬春", "迎夏", "報春", "吃秋"], ans: 0, exp: "「咬春」象徵把春天的生氣與健康吃進肚子裡。",
+              en: { cat: "Food & Customs", q: "What is the fun Start of Spring custom of eating spring rolls or radish called?", opts: ["Biting Spring", "Greeting Summer", "Calling Spring", "Eating Autumn"], exp: "\"Biting Spring\" represents welcoming fresh spring energy and good health." } },
+            { cat: "習俗與美食", q: "哪一個節氣最適合喝清香明目的「春茶」？", opts: ["驚蟄", "穀雨", "立夏", "白露"], ans: 1, exp: "穀雨時節採收的茶葉叫做「穀雨茶」，傳說喝了可以清火明目。",
+              en: { cat: "Food & Customs", q: "Which solar term is famous for picking and drinking fresh \"spring tea\"?", opts: ["Awakening of Insects", "Grain Rain", "Start of Summer", "White Dew"], exp: "Tea picked around Grain Rain is called Grain Rain Tea, prized for its sweet aroma." } },
+            { cat: "習俗與美食", q: "「清明」掃墓踏青的時候，台灣人最喜歡吃什麼方便攜帶的食物？", opts: ["潤餅與草仔粿", "薑母鴨", "湯圓", "烏魚子"], ans: 0, exp: "清明節常吃潤餅（春捲）和草仔粿，非常應景又好吃！",
+              en: { cat: "Food & Customs", q: "Which portable foods are popular in Taiwan during Pure Brightness outings?", opts: ["Popiah & mugwort cakes", "Ginger duck", "Tangyuan", "Mullet roe"], exp: "Popiah (fresh spring rolls) and mugwort rice cakes are easy to pack for spring outings." } },
+            { cat: "習俗與美食", q: "俗話說「立冬補冬，補嘴空」，立冬這天台灣人喜歡吃什麼？", opts: ["西瓜與冰棒", "薑母鴨、麻油雞或羊肉爐", "刨冰", "涼麵"], ans: 1, exp: "立冬代表冬天開始，台灣人習慣在冬天「進補」吃溫熱的料理暖暖身子。",
+              en: { cat: "Food & Customs", q: "What warm dishes do people enjoy in Taiwan on Start of Winter to warm up?", opts: ["Watermelon & popsicles", "Ginger duck, sesame chicken, or lamb pot", "Shaved ice", "Cold noodles"], exp: "People welcome winter by eating hearty, warming herbal soups and stews." } },
+            { cat: "習俗與美食", q: "台灣俗話說「夏至吃麵，冬至吃圓」，夏至天氣熱最適合吃什麼消暑？", opts: ["滾燙的火鍋", "涼麵與西瓜", "麻油雞", "熱薑茶"], ans: 1, exp: "夏至天氣炎熱，吃清爽的涼麵和消暑的西瓜最舒服了！",
+              en: { cat: "Food & Customs", q: "What cooling foods are great on a hot Summer Solstice day?", opts: ["Boiling hotpot", "Cold noodles & watermelon", "Sesame oil chicken", "Hot ginger tea"], exp: "Refreshing cold noodles and juicy watermelon help beat the summer heat." } },
+
+            // 俗諺對應 (4題)
+            { cat: "台灣農諺", q: "俗諺「清明時節雨紛紛」，下一句描寫當時心情與風景的是？", opts: ["路上行人欲斷魂", "雷陣雨多到不行", "大家都去吃湯圓", "楓葉紅了滿山坡"], ans: 0, exp: "這是唐朝詩人杜牧的詩句：「清明時節雨紛紛，路上行人欲斷魂。」",
+              en: { cat: "Proverbs", q: "In the famous poem starting with \"A drizzling rain falls during Pure Brightness,\" what comes next?", opts: ["Travelers on the road feel heartbroken", "Thunderstorms fill the sky", "Everyone eats sweet rice balls", "Red maple leaves cover the hills"], exp: "Written by Tang poet Du Mu, the classic line captures the misty, reflective spring mood." } },
+            { cat: "台灣農諺", q: "台灣農諺「小寒大寒，＿＿＿＿」是在形容這兩個節氣有多冷？", opts: ["暖烘烘的", "冷成冰團", "花開滿山", "颱風最多"], ans: 1, exp: "「小寒大寒，冷成冰團」，形容這兩個節氣是一年中最寒冷的時候。",
+              en: { cat: "Proverbs", q: "Complete the saying describing how freezing Minor Cold and Major Cold are: \"Minor Cold, Major Cold...\"", opts: ["Warm and sunny", "Freeze into a ball of ice", "Flowers bloom everywhere", "Typhoons blow nonstop"], exp: "Those two terms are the coldest weeks of the whole year!" } },
+            { cat: "台灣農諺", q: "農諺「芒種夏至，檨仔（芒果）落蒂」告訴我們什麼水果在夏天成熟了？", opts: ["蘋果", "草莓", "芒果", "柿子"], ans: 2, exp: "台語的「檨仔」就是芒果！芒種到夏至正是台灣芒果最香甜盛產的時候。",
+              en: { cat: "Proverbs", q: "What summer fruit does the proverb \"When Grain in Ear meets Solstice, sua-a drops\" celebrate?", opts: ["Apples", "Strawberries", "Mangoes", "Persimmons"], exp: "\"Sua-a\" is the Taiwanese word for mango—sweetest from early to mid-summer!" } },
+            { cat: "台灣農諺", q: "「冬至大如年」這句話的意思是什麼？", opts: ["冬至這天比過年還要重要、熱鬧", "冬至那天會變得很熱", "冬至是夏天最大的節日", "冬至這天大家都要去睡覺"], ans: 0, exp: "古代人非常重視冬至，認為這一天的重要程度跟過年一樣呢！",
+              en: { cat: "Proverbs", q: "What does the proverb \"Winter Solstice is as big as New Year\" mean?", opts: ["Winter Solstice was celebrated as a major holiday", "It becomes super hot on Winter Solstice", "It is the biggest summer festival", "Everyone sleeps all day"], exp: "In ancient times, Winter Solstice was celebrated with as much joy as Lunar New Year!" } },
+
+            // 動植物觀察 (3題)
+            { cat: "動植物觀察", q: "哪一個節氣天空會響起「春雷」，把正在冬眠的小蟲子和小動物叫醒？", opts: ["立春", "驚蟄", "春分", "清明"], ans: 1, exp: "「蟄」是藏起來冬眠的小蟲，「驚蟄」就是春雷把牠們驚醒爬出泥土！",
+              en: { cat: "Animals & Plants", q: "Which solar term brings spring thunder that wakes hibernating bugs?", opts: ["Start of Spring", "Awakening of Insects", "Spring Equinox", "Pure Brightness"], exp: "Rumbling spring thunder signals that it is warm enough for insects to wake up!" } },
+            { cat: "動植物觀察", q: "「芒種」這個節氣的名稱，和哪一種植物有關？", opts: ["有長長芒刺的稻子與麥子", "海邊的芒草", "紅色的玫瑰花", "綠色的仙人掌"], ans: 0, exp: "「芒」指的是稻子、小麥等有芒刺的農作物，到了芒種就要準備忙著收割與播種了。",
+              en: { cat: "Animals & Plants", q: "Which plants give \"Grain in Ear\" (Mangzhong) its name?", opts: ["Rice & wheat with spiky awns", "Seaside silvergrass", "Red roses", "Green cacti"], exp: "It refers to awned (bearded) grain crops ready for harvest and replanting." } },
+            { cat: "動植物觀察", q: "台灣的「大雪」節氣，哪一種魚群會成群結隊地游到台灣海峽附近？", opts: ["鮭魚", "烏魚", "小丑魚", "鯊魚"], ans: 1, exp: "「小雪小到，大雪大到」，說的就是肥美的烏魚會在冬天迴游來台灣喔！",
+              en: { cat: "Animals & Plants", q: "During Taiwan's \"Major Snow\" term, which fish migrate in large schools near Taiwan?", opts: ["Salmon", "Mullet", "Clownfish", "Sharks"], exp: "Plump grey mullet migrate south toward Taiwan every winter around Minor and Major Snow!" } }
+        ];
+
+        // ==================== 季節色彩設定 ====================
+        const seasonStyles = {
+            "春": { bg: "bg-emerald-50", border: "border-emerald-200", badge: "bg-emerald-100 text-emerald-800", accent: "text-emerald-700", iconBg: "bg-emerald-100/70", hex: "#16a34a", lightHex: "#dcfce7" },
+            "夏": { bg: "bg-teal-50", border: "border-teal-200", badge: "bg-teal-100 text-teal-800", accent: "text-teal-700", iconBg: "bg-amber-100/80", hex: "#0d9488", lightHex: "#ccfbf1" },
+            "秋": { bg: "bg-orange-50", border: "border-orange-200", badge: "bg-orange-100 text-orange-800", accent: "text-orange-700", iconBg: "bg-orange-100/80", hex: "#ea580c", lightHex: "#ffedd5" },
+            "冬": { bg: "bg-indigo-50", border: "border-indigo-200", badge: "bg-indigo-100 text-indigo-800", accent: "text-indigo-700", iconBg: "bg-indigo-100/80", hex: "#4f46e5", lightHex: "#e0e7ff" }
+        };
+
+        // ==================== 頁面切換邏輯 ====================
+        function switchTab(tabId) {
+            ['home', 'gallery', 'quiz'].forEach(id => {
+                document.getElementById(`tab-${id}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${id}`);
+                btn.classList.remove('bg-white', 'text-amber-600', 'shadow-sm');
+                btn.classList.add('text-slate-700');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.add('bg-white', 'text-amber-600', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-700');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function filterGalleryAndGo(season) {
+            switchTab('gallery');
+            renderGallery(season);
+        }
+
+        // ==================== 繪製互動式 SVG 節氣圓盤（加大防抖版 + 雙語支援） ====================
+        function drawSolarWheel() {
+            const svg = document.getElementById('solar-wheel-svg');
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const cx = 300, cy = 300;
+            const rDisk = 278;
+            const rOuter = 246;
+            const rText = isEn ? 156 : 178;
+            let svgContent = '';
+
+            // 繪製四季底盤扇形
+            const quadrants = [
+                { start: -90, end: 0, color: '#dcfce7', label: isEn ? 'Spring' : '春', lx: 382, ly: 218, tColor: '#15803d' },
+                { start: 0, end: 90, color: '#ccfbf1', label: isEn ? 'Summer' : '夏', lx: 382, ly: 386, tColor: '#0f766e' },
+                { start: 90, end: 180, color: '#ffedd5', label: isEn ? 'Autumn' : '秋', lx: 218, ly: 386, tColor: '#c2410c' },
+                { start: 180, end: 270, color: '#e0e7ff', label: isEn ? 'Winter' : '冬', lx: 218, ly: 218, tColor: '#4338ca' }
+            ];
+
+            quadrants.forEach(q => {
+                const startRad = (q.start * Math.PI) / 180;
+                const endRad = (q.end * Math.PI) / 180;
+                const x1 = cx + rDisk * Math.cos(startRad);
+                const y1 = cy + rDisk * Math.sin(startRad);
+                const x2 = cx + rDisk * Math.cos(endRad);
+                const y2 = cy + rDisk * Math.sin(endRad);
+                svgContent += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${rDisk} ${rDisk} 0 0 1 ${x2} ${y2} Z" fill="${q.color}" stroke="#ffffff" stroke-width="5" />`;
+                svgContent += `<text x="${q.lx}" y="${q.ly}" text-anchor="middle" dominant-baseline="middle" font-size="${isEn ? 28 : 50}" font-weight="900" fill="${q.tColor}" opacity="${isEn ? 0.22 : 0.26}">${q.label}</text>`;
+            });
+
+            // 內圈白色中心太陽
+            svgContent += `<circle cx="${cx}" cy="${cy}" r="76" fill="#ffffff" stroke="#fcd34d" stroke-width="7" />`;
+            svgContent += `<text x="${cx}" y="${cy - 10}" text-anchor="middle" font-size="${isEn ? 23 : 28}" font-weight="900" fill="#0f172a">${t.wheelCenterTitle}</text>`;
+            svgContent += `<text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="16" font-weight="700" fill="#475569">${t.wheelCenterSub}</text>`;
+
+            // 繪製 24 個節氣節點（固定扇形感應區 + 獨立視覺縮放，徹底消除抖動）
+            solarTermsData.forEach((term, index) => {
+                const startDeg = -90 + (index * 15);
+                const endDeg = startDeg + 15;
+                const angleDeg = startDeg + 7.5;
+                const angleRad = (angleDeg * Math.PI) / 180;
+                const sRad = (startDeg * Math.PI) / 180;
+                const eRad = (endDeg * Math.PI) / 180;
+
+                const sx1 = cx + 76 * Math.cos(sRad);
+                const sy1 = cy + 76 * Math.sin(sRad);
+                const sx2 = cx + rDisk * Math.cos(sRad);
+                const sy2 = cy + rDisk * Math.sin(sRad);
+                const ex2 = cx + rDisk * Math.cos(eRad);
+                const ey2 = cy + rDisk * Math.sin(eRad);
+                const ex1 = cx + 76 * Math.cos(eRad);
+                const ey1 = cy + 76 * Math.sin(eRad);
+
+                const x = cx + rOuter * Math.cos(angleRad);
+                const y = cy + rOuter * Math.sin(angleRad);
+                const tx = cx + rText * Math.cos(angleRad);
+                const ty = cy + rText * Math.sin(angleRad);
+                const style = seasonStyles[term.season];
+                const isActive = index === currentWheelIndex;
+
+                // 英文模式採用徑向旋轉文字，確保每個標籤清楚不重疊且不倒置
+                let labelMarkup = '';
+                if (isEn) {
+                    const normDeg = ((angleDeg % 360) + 360) % 360;
+                    const flip = normDeg > 90 && normDeg < 270;
+                    const rot = flip ? angleDeg + 180 : angleDeg;
+                    labelMarkup = `<text class="wheel-label" x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot}, ${tx}, ${ty})" font-size="11.5" font-weight="900" fill="#0f172a">${term.en.wheel}</text>`;
+                } else {
+                    labelMarkup = `<text class="wheel-label" x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="16.5" font-weight="900" fill="#0f172a">${term.name}</text>`;
+                }
+
+                svgContent += `
+                    <g class="wheel-node${isActive ? ' is-active' : ''}" data-term-index="${index}" onclick="selectWheelTerm(${index})">
+                        <!-- 固定不動的透明感應區（避免縮放移位造成抖動） -->
+                        <path d="M ${sx1} ${sy1} L ${sx2} ${sy2} A ${rDisk} ${rDisk} 0 0 1 ${ex2} ${ey2} L ${ex1} ${ey1} A 76 76 0 0 0 ${sx1} ${sy1} Z" fill="transparent" />
+                        <circle cx="${x}" cy="${y}" r="29" fill="transparent" />
+                        <!-- 視覺節點（pointer-events: none） -->
+                        <g class="wheel-visual">
+                            <circle class="wheel-ring-active" cx="${x}" cy="${y}" r="28" fill="none" stroke="#f59e0b" stroke-width="3.5" />
+                            <circle cx="${x}" cy="${y}" r="23" fill="#ffffff" stroke="${style.hex}" stroke-width="3" />
+                            <text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="middle" font-size="22">${term.emoji}</text>
+                        </g>
+                        <!-- 節氣名稱 -->
+                        ${labelMarkup}
+                    </g>
+                `;
+            });
+
+            svg.innerHTML = svgContent;
+        }
+
+        // 點選圓盤節氣時更新右側預覽卡
+        function selectWheelTerm(index, animate = true) {
+            currentWheelIndex = index;
+            const term = solarTermsData[index];
+            const style = seasonStyles[term.season];
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const card = document.getElementById('wheel-preview-card');
+
+            // 標示目前選中的圓盤節點
+            document.querySelectorAll('.wheel-node').forEach(node => {
+                if (Number(node.getAttribute('data-term-index')) === index) {
+                    node.classList.add('is-active');
+                } else {
+                    node.classList.remove('is-active');
+                }
+            });
+            
+            card.className = `bg-white rounded-3xl p-6 border-2 ${style.border} storybook-card transition-all${animate ? ' animate-pop' : ''}`;
+            
+            const badge = document.getElementById('wp-season-badge');
+            badge.className = `px-3 py-1 rounded-full text-xs font-black ${style.badge}`;
+            badge.textContent = isEn
+                ? `${t.seasonNames[term.season]} • Term #${term.id}`
+                : `${term.season}季 • 第 ${term.id} 個節氣`;
+
+            document.getElementById('wp-date').textContent = `${t.datePrefix}${isEn ? term.en.date : term.date}`;
+            
+            const emojiBox = document.getElementById('wp-emoji');
+            emojiBox.className = `w-16 h-16 rounded-2xl ${style.iconBg} flex items-center justify-center text-4xl shadow-inner border ${style.border} flex-shrink-0`;
+            emojiBox.textContent = term.emoji;
+
+            document.getElementById('wp-name').textContent = isEn ? term.en.name : term.name;
+            const tag = document.getElementById('wp-tag');
+            tag.className = `text-sm font-black ${style.accent} mt-0.5`;
+            tag.textContent = isEn ? term.en.tag : term.tag;
+
+            document.getElementById('wp-weather').textContent = isEn ? term.en.weather : term.weather;
+            document.getElementById('wp-food').textContent = isEn ? term.en.food : term.food;
+            document.getElementById('wp-proverb').textContent = `${t.quoteOpen}${isEn ? term.en.proverb : term.proverb}${t.quoteClose}`;
+        }
+
+        // ==================== 繪製圖鑑學習區 ====================
+        function renderGallery(season) {
+            currentGallerySeason = season;
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+
+            document.querySelectorAll('.season-filter-btn').forEach(btn => {
+                const btnSeason = btn.getAttribute('data-season');
+                btn.textContent = t.seasonBtns[btnSeason];
+                if (btnSeason === season) {
+                    const activeColor = season === '春' ? 'bg-emerald-600' : season === '夏' ? 'bg-teal-600' : season === '秋' ? 'bg-orange-600' : 'bg-indigo-600';
+                    btn.className = `season-filter-btn px-5 py-2 rounded-2xl text-sm font-black transition-all shadow-md ${activeColor} text-white scale-105`;
+                } else {
+                    btn.className = `season-filter-btn px-5 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-slate-200`;
+                }
+            });
+
+            const grid = document.getElementById('gallery-grid');
+            const filtered = solarTermsData.filter(t => t.season === season);
+            const style = seasonStyles[season];
+
+            grid.innerHTML = filtered.map(term => `
+                <article class="bg-white rounded-3xl overflow-hidden border-2 ${style.border} storybook-card flex flex-col">
+                    <!-- 頂部插畫感標題區 -->
+                    <div class="${style.bg} p-5 flex items-center justify-between border-b ${style.border}">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-3xl shadow-sm border ${style.border} flex-shrink-0">
+                                ${term.emoji}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-xl sm:text-2xl font-black text-slate-900 leading-tight">${isEn ? term.en.name : term.name}</h3>
+                                    <span class="text-xs font-black px-2 py-0.5 rounded-full bg-white/90 ${style.accent}">#${term.id}</span>
+                                </div>
+                                <div class="text-xs font-bold text-slate-600 mt-0.5">📅 ${t.datePrefix}${isEn ? term.en.date : term.date}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 內容詳情 -->
+                    <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div class="space-y-3">
+                            <div class="inline-block px-3 py-1 rounded-full text-xs font-black ${style.badge}">
+                                ✨ ${isEn ? term.en.tag : term.tag}
+                            </div>
+                            <p class="text-sm font-medium text-slate-800 leading-relaxed">
+                                <strong class="text-slate-900 font-black">${t.weatherLabel}</strong>${isEn ? term.en.weather : term.weather}
+                            </p>
+                            <p class="text-sm font-medium text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <strong class="text-slate-900 font-black">${t.galleryFoodLabel}</strong>${isEn ? term.en.food : term.food}
+                            </p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 flex items-start gap-2 text-xs font-black text-amber-800">
+                            <span>💬</span> <span>${t.galleryProverbLabel}${t.quoteOpen}${isEn ? term.en.proverb : term.proverb}${t.quoteClose}</span>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // ==================== 30 題互動測驗邏輯 ====================
+        let currentQuestions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let wrongAnswers = [];
+        let answered = false;
+
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(mode) {
+            if (mode === 'all') {
+                currentQuestions = shuffle(quizDatabase);
+            } else {
+                currentQuestions = shuffle(quizDatabase).slice(0, 10);
+            }
+            beginQuizRun();
+        }
+
+        function retryWrongQuestions() {
+            currentQuestions = shuffle(wrongAnswers.map(item => item.questionObj));
+            beginQuizRun();
+        }
+
+        function beginQuizRun() {
+            currentIdx = 0;
+            score = 0;
+            wrongAnswers = [];
+            document.getElementById('quiz-start-view').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-play-view').classList.remove('hidden');
+            document.getElementById('q-total').textContent = currentQuestions.length;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            lastSelectedIdx = null;
+            renderQuestionContent(false);
+        }
+
+        function renderQuestionContent(preserveState) {
+            const qObj = currentQuestions[currentIdx];
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const opts = isEn ? qObj.en.opts : qObj.opts;
+            
+            document.getElementById('q-current').textContent = currentIdx + 1;
+            document.getElementById('q-category').textContent = isEn ? qObj.en.cat : qObj.cat;
+            document.getElementById('q-score').textContent = score;
+            document.getElementById('q-text').textContent = isEn ? qObj.en.q : qObj.q;
+
+            const pct = ((preserveState && answered ? currentIdx + 1 : currentIdx) / currentQuestions.length) * 100;
+            document.getElementById('q-progress-bar').style.width = `${pct}%`;
+
+            const optsContainer = document.getElementById('q-options');
+            const labels = ['A', 'B', 'C', 'D'];
+            optsContainer.innerHTML = opts.map((opt, idx) => `
+                <button onclick="selectAnswer(${idx})" id="opt-btn-${idx}" class="w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 font-bold text-slate-900 transition-all flex items-center gap-2.5 sm:gap-3 active:scale-[0.99]">
+                    <span class="w-8 h-8 rounded-xl bg-white border border-slate-300 flex items-center justify-center text-sm font-black text-slate-800 flex-shrink-0">${labels[idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            if (preserveState && answered && lastSelectedIdx !== null) {
+                applyAnswerVisuals(lastSelectedIdx, false);
+            } else {
+                document.getElementById('q-feedback').classList.add('hidden');
+                document.getElementById('q-next-btn').classList.add('hidden');
+            }
+        }
+
+        function selectAnswer(selectedIdx) {
+            if (answered) return;
+            answered = true;
+            lastSelectedIdx = selectedIdx;
+            applyAnswerVisuals(selectedIdx, true);
+        }
+
+        function applyAnswerVisuals(selectedIdx, updateScore) {
+            const qObj = currentQuestions[currentIdx];
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const opts = isEn ? qObj.en.opts : qObj.opts;
+            const isCorrect = selectedIdx === qObj.ans;
+
+            opts.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                btn.disabled = true;
+                if (idx === qObj.ans) {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-black text-emerald-950 flex items-center gap-2.5 sm:gap-3";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-rose-500 bg-rose-100 font-black text-rose-950 flex items-center gap-2.5 sm:gap-3";
+                } else {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-400 flex items-center gap-2.5 sm:gap-3 opacity-60";
+                }
+            });
+
+            const fb = document.getElementById('q-feedback');
+            const fbTitle = document.getElementById('q-feedback-title');
+            const fbExplain = document.getElementById('q-feedback-explain');
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+            if (isCorrect) {
+                if (updateScore) {
+                    score++;
+                    lastPraiseIdx = Math.floor(Math.random() * t.praises.length);
+                }
+                document.getElementById('q-score').textContent = score;
+                fb.classList.add('bg-emerald-50', 'border-emerald-300');
+                fbTitle.className = "flex items-center gap-2 font-black text-lg mb-1 text-emerald-800";
+                fbTitle.textContent = t.praises[lastPraiseIdx % t.praises.length];
+            } else {
+                if (updateScore) {
+                    wrongAnswers.push({ questionObj: qObj, userChoiceIdx: selectedIdx });
+                }
+                fb.classList.add('bg-rose-50', 'border-rose-300');
+                fbTitle.className = "flex items-center gap-2 font-black text-lg mb-1 text-rose-800";
+                fbTitle.textContent = t.wrongTitle(opts[qObj.ans]);
+            }
+            fbExplain.textContent = `${t.explainPrefix}${isEn ? qObj.en.exp : qObj.exp}`;
+
+            const pct = ((currentIdx + 1) / currentQuestions.length) * 100;
+            document.getElementById('q-progress-bar').style.width = `${pct}%`;
+
+            const nextBtn = document.getElementById('q-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = (currentIdx + 1 === currentQuestions.length) ? t.finishBtn : t.nextBtn;
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if (currentIdx < currentQuestions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-play-view').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.remove('hidden');
+
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const total = currentQuestions.length;
+            const finalScore = Math.round((score / total) * 100);
+
+            document.getElementById('res-correct').textContent = score;
+            document.getElementById('res-total').textContent = total;
+            document.getElementById('res-score').textContent = finalScore;
+
+            let badgeIcon = "🌱", title = t.titles.s0;
+            if (finalScore >= 90) { badgeIcon = "👑"; title = t.titles.s90; }
+            else if (finalScore >= 75) { badgeIcon = "🎓"; title = t.titles.s75; }
+            else if (finalScore >= 60) { badgeIcon = "🌿"; title = t.titles.s60; }
+
+            document.getElementById('res-badge-icon').textContent = badgeIcon;
+            document.getElementById('res-title').textContent = title;
+
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const reviewSection = document.getElementById('wrong-review-section');
+            const reviewList = document.getElementById('wrong-review-list');
+
+            if (wrongAnswers.length > 0) {
+                retryBtn.classList.remove('hidden');
+                document.getElementById('wrong-count').textContent = wrongAnswers.length;
+                reviewSection.classList.remove('hidden');
+
+                reviewList.innerHTML = wrongAnswers.map((item, i) => {
+                    const qObj = item.questionObj;
+                    const qOpts = isEn ? qObj.en.opts : qObj.opts;
+                    return `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                        <div class="font-black text-slate-900 text-sm">${i + 1}. ${isEn ? qObj.en.q : qObj.q}</div>
+                        <div class="text-xs flex flex-wrap gap-3">
+                            <span class="text-rose-700 font-black">${t.yourAnswer}${qOpts[item.userChoiceIdx]}</span>
+                            <span class="text-emerald-700 font-black">${t.correctAnswer}${qOpts[qObj.ans]}</span>
+                        </div>
+                        <div class="text-xs font-medium text-slate-700 pt-1">💡 ${isEn ? qObj.en.exp : qObj.exp}</div>
+                    </div>`;
+                }).join('');
+            } else {
+                retryBtn.classList.add('hidden');
+                reviewSection.classList.add('hidden');
+            }
+        }
+
+        function resetQuizToStart() {
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-play-view').classList.add('hidden');
+            document.getElementById('quiz-start-view').classList.remove('hidden');
+        }
+
+        // ==================== LINE QR Code 彈跳視窗 ====================
+        function openLineQrModal() {
+            document.getElementById('line-qr-modal').classList.remove('hidden');
+        }
+
+        function closeLineQrModal(event) {
+            if (!event || event.target === document.getElementById('line-qr-modal')) {
+                document.getElementById('line-qr-modal').classList.add('hidden');
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeLineQrModal();
+        });
+
+        // ==================== 初始化 ====================
+        window.onload = function () {
+            let savedSize = 'medium';
+            let savedLang = 'zh';
+            try {
+                savedSize = localStorage.getItem('solarTermsFontSize') || 'medium';
+                savedLang = localStorage.getItem('solarTermsLang') || 'zh';
+            } catch (e) {}
+            setFontSize(savedSize);
+            setLanguage(savedLang);
+        };
+    </script>
+</body>
+</html>
