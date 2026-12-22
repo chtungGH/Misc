@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-font-size="medium">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>月相變化探索與小測驗｜星空小達人</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (清晰黑體 Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"Microsoft JhengHei"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 字體大小切換（預設 medium 大一號） */
+        html[data-font-size="small"] { font-size: 16px; }
+        html[data-font-size="medium"] { font-size: 18px; }
+        html[data-font-size="large"] { font-size: 20px; }
+
+        body {
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            font-weight: 500;
+            background-color: #fdfbf7;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* 柔和浮動動畫 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        /* 淡入上移效果 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+
+        /* 答對慶祝彈跳 */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            60% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 圓盤按鈕互動（事件層與視覺層分離，完全避免邊緣抖動） */
+        .wheel-node {
+            cursor: pointer;
+        }
+        .wheel-visual {
+            pointer-events: none;
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .wheel-node:hover .wheel-visual,
+        .wheel-node.is-active .wheel-visual {
+            transform: scale(1.16);
+            filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.75));
+        }
+        .wheel-ring-active {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .wheel-node.is-active .wheel-ring-active {
+            opacity: 1;
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type="range"].moon-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 10px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #1e293b 0%, #fbbf24 50%, #1e293b 100%);
+            outline: none;
+        }
+        input[type="range"].moon-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 4px solid #4f46e5;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+        }
+        input[type="range"].moon-slider::-moz-range-thumb {
+            width: 26px;
+            height: 26px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 4px solid #4f46e5;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+        }
+
+        /* 自訂卡片陰影 */
+        .storybook-card {
+            box-shadow: 0 8px 0 rgba(0,0,0,0.06), 0 12px 24px -8px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .storybook-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 11px 0 rgba(0,0,0,0.06), 0 16px 28px -8px rgba(0,0,0,0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-indigo-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-500 to-amber-400 flex items-center justify-center text-white text-2xl shadow-md flex-shrink-0">
+                    🌙
+                </div>
+                <div>
+                    <h1 id="brand-title" class="text-xl sm:text-2xl font-black tracking-wide text-slate-900">月相變化探索樂園</h1>
+                    <p id="brand-subtitle" class="text-xs font-bold text-slate-600">國小中高年級 • 星空小達人互動百科</p>
+                </div>
+            </div>
+
+            <!-- 導覽分頁按鈕 + 語言切換 + 字體大小切換 -->
+            <div class="flex flex-wrap items-center justify-center gap-2 w-full lg:w-auto">
+                <nav class="flex items-center bg-slate-100 p-1.5 rounded-2xl gap-1 flex-1 sm:flex-none justify-center">
+                    <button onclick="switchTab('home')" id="nav-home" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all bg-white text-indigo-600 shadow-sm">
+                        🌕 月相模擬
+                    </button>
+                    <button onclick="switchTab('gallery')" id="nav-gallery" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all text-slate-700 hover:bg-white/60">
+                        📚 圖鑑學習
+                    </button>
+                    <button onclick="switchTab('quiz')" id="nav-quiz" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-black transition-all text-slate-700 hover:bg-white/60">
+                        🏆 30題挑戰
+                    </button>
+                </nav>
+
+                <!-- 語言切換器 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl gap-1" role="group" aria-label="語言切換">
+                    <button onclick="setLanguage('zh')" id="lang-zh" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm">中</button>
+                    <button onclick="setLanguage('en')" id="lang-en" class="lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">EN</button>
+                </div>
+
+                <!-- 字體大小切換器 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl gap-1" role="group" aria-label="字體大小切換">
+                    <span id="fs-label" class="text-xs font-black text-slate-600 pl-2 pr-1">字</span>
+                    <button onclick="setFontSize('small')" id="fs-small" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">小</button>
+                    <button onclick="setFontSize('medium')" id="fs-medium" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm">中</button>
+                    <button onclick="setFontSize('large')" id="fs-large" class="fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60">大</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ==================== 分頁 1：首頁 / 月相公轉大圓盤與模擬器 ==================== -->
+        <section id="tab-home" class="animate-fade-in-up space-y-8">
+            <!-- 歡迎橫幅 -->
+            <div class="bg-gradient-to-r from-indigo-900 via-slate-900 to-violet-900 text-white rounded-3xl p-6 sm:p-8 border-2 border-indigo-400/40 storybook-card flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-3 text-center md:text-left">
+                    <span id="hero-badge" class="inline-block px-3 py-1 bg-amber-400/20 text-amber-200 font-black text-xs rounded-full border border-amber-300/40">
+                        ✨ 歡迎來到宇宙觀星站
+                    </span>
+                    <h2 id="hero-title" class="text-2xl sm:text-3xl font-black leading-tight">
+                        為什麼月亮會時圓時缺？<br class="hidden sm:inline">跟著月球繞地球，揭開 8 大月相的秘密！
+                    </h2>
+                    <p id="hero-desc" class="text-indigo-100 font-medium text-sm sm:text-base max-w-2xl leading-relaxed">
+                        月亮本身不會發光，它反射的是太陽的光！當月球繞著地球公轉一圈（約 29.5 天），我們從地球看到的受光面角度改變，就形成了神奇的月相變化喔！
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3 justify-center md:justify-start">
+                        <button id="hero-btn-gallery" onclick="switchTab('gallery')" class="px-5 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            📖 逛逛圖鑑區
+                        </button>
+                        <button id="hero-btn-quiz" onclick="switchTab('quiz')" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-2xl shadow-md transition active:scale-95">
+                            🎯 開始 30 題挑戰
+                        </button>
+                    </div>
+                </div>
+                <div class="w-32 h-32 sm:w-40 sm:h-40 flex-shrink-0 animate-float flex items-center justify-center bg-slate-800/80 rounded-full shadow-inner border-4 border-amber-300/40 text-6xl sm:text-7xl">
+                    🌕
+                </div>
+            </div>
+
+            <!-- 互動式月相公轉大圓盤 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- 左側：公轉軌道 SVG（太空視角） -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border-2 border-slate-200 storybook-card flex flex-col items-center">
+                    <h3 class="text-xl font-black text-slate-900 mb-2 flex flex-wrap items-center justify-center gap-2">
+                        <span>🛸</span> <span id="wheel-heading">互動月球公轉軌道（北極俯視）</span>
+                        <span id="wheel-hint" class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">點擊月相看形狀</span>
+                    </h3>
+                    <p id="wheel-subhint" class="text-xs font-bold text-slate-500 mb-3 text-center">太陽光從右邊照過來，月球永遠只有朝向太陽的右半邊被照亮！</p>
+
+                    <!-- SVG 宇宙軌道圖 -->
+                    <div class="relative w-full max-w-[600px] aspect-[10/9] rounded-2xl overflow-hidden shadow-inner border-2 border-slate-800">
+                        <svg id="moon-orbit-svg" viewBox="0 0 640 540" class="w-full h-full select-none"></svg>
+                    </div>
+                </div>
+
+                <!-- 右側：選中月相預覽卡（含精準 SVG 月相圖） + 口訣卡 -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div id="moon-preview-card" class="bg-white rounded-3xl p-6 border-2 border-indigo-200 storybook-card transition-all">
+                        <div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
+                            <span id="mp-badge" class="px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-800">第 1 個月相 • 朔</span>
+                            <span id="mp-lunar" class="text-sm font-black text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">農曆初一</span>
+                        </div>
+
+                        <div class="flex items-center gap-5 mb-4">
+                            <div class="w-24 h-24 rounded-3xl bg-slate-900 flex items-center justify-center shadow-lg border-2 border-slate-700 flex-shrink-0 p-2">
+                                <svg id="mp-svg" viewBox="0 0 100 100" class="w-full h-full"></svg>
+                            </div>
+                            <div class="space-y-1">
+                                <h4 id="mp-name" class="text-3xl font-black text-slate-900">新月（朔）</h4>
+                                <p id="mp-tag" class="text-sm font-black text-indigo-700">暗面朝地球，看不見月亮</p>
+                                <div class="inline-flex items-center gap-1.5 text-xs font-black text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                    <span>✨</span> <span id="mp-illum">亮面比例：0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="mp-desc" class="text-sm font-medium text-slate-800 leading-relaxed mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-100"></p>
+
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex items-start gap-2">
+                                <span class="text-base">⏰</span>
+                                <p><strong id="mp-time-label" class="text-slate-900 font-black">出現時段：</strong><span id="mp-time" class="text-slate-700 font-medium"></span></p>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="text-base">🧭</span>
+                                <p><strong id="mp-side-label" class="text-slate-900 font-black">亮面方向：</strong><span id="mp-side" class="text-amber-800 font-bold"></span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 月相順口溜 -->
+                    <div class="bg-gradient-to-br from-amber-50 to-indigo-50 rounded-3xl p-6 border-2 border-amber-200 storybook-card">
+                        <h3 class="text-lg font-black text-slate-900 mb-3 flex items-center gap-2">
+                            <span>🎵</span> <span id="song-title">月相超好記口訣</span>
+                        </h3>
+                        <div class="space-y-2 text-sm sm:text-base font-black">
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-indigo-200 text-indigo-900">
+                                <span id="song-tag-1" class="text-xs px-2 py-0.5 bg-indigo-100 rounded-md flex-shrink-0">上半月</span>
+                                <span id="song-line-1">上上上西西（亮右邊、在西天）</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-amber-200 text-amber-900">
+                                <span id="song-tag-2" class="text-xs px-2 py-0.5 bg-amber-100 rounded-md flex-shrink-0">十五圓</span>
+                                <span id="song-line-2">十五滿月高高掛（整夜都看得到）</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/90 px-3 py-2 rounded-xl border border-violet-200 text-violet-900">
+                                <span id="song-tag-3" class="text-xs px-2 py-0.5 bg-violet-100 rounded-md flex-shrink-0">下半月</span>
+                                <span id="song-line-3">下下下東東（亮左邊、在東天）</span>
+                            </div>
+                        </div>
+                        <p id="song-tip" class="text-xs font-bold text-slate-700 mt-3 text-center">
+                            💡 記住：從初一到十五「右邊亮」，十五到三十「左邊亮」！
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 農曆 30 天連續變化模擬器 -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-indigo-200 storybook-card">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                            <span>🎚️</span> <span id="sim-title">農曆 30 天月相變化模擬器</span>
+                        </h3>
+                        <p id="sim-subtitle" class="text-sm font-bold text-slate-600 mt-1">拖動下方滑桿或按下播放鍵，看看月亮每天怎麼慢慢變圓又變缺！</p>
+                    </div>
+                    <button id="sim-play-btn" onclick="toggleSimPlay()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 flex-shrink-0">
+                        ▶️ 播放月相動畫
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-3 flex flex-col items-center">
+                        <div class="w-28 h-28 rounded-full bg-slate-900 border-4 border-indigo-200 shadow-lg flex items-center justify-center p-2">
+                            <svg id="sim-moon-svg" viewBox="0 0 100 100" class="w-full h-full"></svg>
+                        </div>
+                        <div id="sim-phase-name" class="mt-2.5 text-lg font-black text-indigo-800">滿月（望）</div>
+                    </div>
+
+                    <div class="md:col-span-9 space-y-4">
+                        <div class="flex items-center justify-between text-sm font-black">
+                            <span id="sim-day-display" class="text-xl text-slate-900">農曆 十五（第 15 天）</span>
+                            <span id="sim-illum-display" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800">亮面比例：100%</span>
+                        </div>
+                        <input id="sim-slider" type="range" min="1" max="30" step="0.5" value="15" oninput="updateSimulator(this.value)" class="w-full moon-slider">
+                        <div class="flex justify-between text-xs font-black text-slate-500">
+                            <span id="sim-lbl-1">初一 新月</span>
+                            <span id="sim-lbl-8">初八 上弦</span>
+                            <span id="sim-lbl-15">十五 滿月</span>
+                            <span id="sim-lbl-23">廿二 下弦</span>
+                            <span id="sim-lbl-30">三十 新月</span>
+                        </div>
+                        <div id="sim-note" class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5 text-sm font-medium text-slate-800"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2：圖鑑學習區 ==================== -->
+        <section id="tab-gallery" class="hidden animate-fade-in-up space-y-6">
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <h2 id="gallery-title" class="text-xl font-black text-slate-900">📚 月相與天文圖鑑</h2>
+                    <p id="gallery-subtitle" class="text-xs font-bold text-slate-600 mt-0.5">認識八大月相的形狀與時間，再看看日食和月食怎麼發生！</p>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <button onclick="renderGallery('phases')" data-cat="phases" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all shadow-sm bg-indigo-600 text-white">🌕 八大月相</button>
+                    <button onclick="renderGallery('schedule')" data-cat="schedule" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-amber-100 hover:text-amber-800">⏰ 口訣時間表</button>
+                    <button onclick="renderGallery('eclipse')" data-cat="eclipse" class="gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-rose-100 hover:text-rose-800">🌑 日食與月食</button>
+                </div>
+            </div>
+
+            <div id="gallery-container">
+                <!-- 由 JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3：30題大挑戰 ==================== -->
+        <section id="tab-quiz" class="hidden animate-fade-in-up max-w-3xl mx-auto">
+
+            <!-- 狀態 A：測驗開始畫面 -->
+            <div id="quiz-start-view" class="bg-white rounded-3xl p-6 sm:p-10 border-2 border-indigo-200 storybook-card text-center space-y-6">
+                <div class="w-24 h-24 mx-auto bg-indigo-100 rounded-full flex items-center justify-center text-5xl animate-float">
+                    🏆
+                </div>
+                <div class="space-y-2">
+                    <h2 id="quiz-start-title" class="text-2xl sm:text-3xl font-black text-slate-900">月相變化大挑戰！</h2>
+                    <p id="quiz-start-desc" class="text-slate-700 font-medium text-sm sm:text-base max-w-md mx-auto">
+                        準備好測試你的月亮知識了嗎？題目涵蓋月相名稱、農曆日期、亮面形狀、出現時間方位，還有日食與月食喔！
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <button onclick="startQuiz('all')" class="group p-5 rounded-2xl border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-600 transition-all text-left space-y-1">
+                        <div class="text-2xl mb-1">🌟</div>
+                        <div id="mode-all-title" class="text-lg font-black text-indigo-900 group-hover:text-white">全部 30 題完整挑戰</div>
+                        <div id="mode-all-desc" class="text-xs font-bold text-indigo-700 group-hover:text-indigo-100">挑戰最強稱號「超級月亮小博士」</div>
+                    </button>
+                    <button onclick="startQuiz('quick')" class="group p-5 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-500 transition-all text-left space-y-1">
+                        <div class="text-2xl mb-1">⚡</div>
+                        <div id="mode-quick-title" class="text-lg font-black text-amber-900 group-hover:text-white">隨機 10 題快問快答</div>
+                        <div id="mode-quick-desc" class="text-xs font-bold text-amber-700 group-hover:text-amber-100">輕鬆小試身手，隨時再來一局</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 狀態 B：答題進行中 -->
+            <div id="quiz-play-view" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between text-sm font-black">
+                        <span class="text-slate-700"><span id="q-progress-prefix">第 </span><span id="q-current" class="text-indigo-600 text-lg">1</span> / <span id="q-total">30</span><span id="q-progress-suffix"> 題</span></span>
+                        <span id="q-category" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-black">分類</span>
+                        <span class="text-emerald-700"><span id="q-score-label">得分：</span><span id="q-score" class="text-lg">0</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="q-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-amber-400 transition-all duration-300" style="width: 3%;"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 storybook-card space-y-6">
+                    <h3 id="q-text" class="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+                        題目載入中...
+                    </h3>
+
+                    <div id="q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                    <div id="q-feedback" class="hidden rounded-2xl p-4 sm:p-5 border-2 animate-pop">
+                        <div class="flex items-center gap-2 font-black text-lg mb-1" id="q-feedback-title"></div>
+                        <p id="q-feedback-explain" class="text-sm font-medium leading-relaxed text-slate-800"></p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button id="q-next-btn" onclick="nextQuestion()" class="hidden px-6 py-3 bg-slate-900 hover:bg-slate-700 text-white font-black rounded-2xl shadow-md transition active:scale-95">
+                            下一題 ➜
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 狀態 C：結算成績單 -->
+            <div id="quiz-result-view" class="hidden bg-white rounded-3xl p-6 sm:p-8 border-2 border-indigo-200 storybook-card space-y-6 text-center">
+                <div id="res-badge-icon" class="w-24 h-24 mx-auto bg-amber-100 rounded-full flex items-center justify-center text-5xl animate-pop">
+                    🎓
+                </div>
+                <div>
+                    <div id="res-title-label" class="text-sm font-bold text-slate-600">獲得稱號</div>
+                    <h2 id="res-title" class="text-3xl font-black text-indigo-600 mt-1">超級月亮小博士</h2>
+                </div>
+
+                <div class="flex justify-center gap-6 bg-slate-50 py-4 px-6 rounded-2xl max-w-sm mx-auto border border-slate-200">
+                    <div>
+                        <div id="res-correct-label" class="text-xs font-bold text-slate-600">答對題數</div>
+                        <div class="text-2xl font-black text-emerald-700"><span id="res-correct">0</span> / <span id="res-total">30</span></div>
+                    </div>
+                    <div class="w-px bg-slate-300"></div>
+                    <div>
+                        <div id="res-score-label" class="text-xs font-bold text-slate-600">最終得分</div>
+                        <div id="res-score" class="text-2xl font-black text-amber-600">100</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button id="btn-retry-wrong" onclick="retryWrongQuestions()" class="hidden px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-md transition">
+                        <span id="btn-retry-prefix">🔄 錯題重練 (</span><span id="wrong-count">0</span><span id="btn-retry-suffix">題)</span>
+                    </button>
+                    <button id="btn-back-start" onclick="resetQuizToStart()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-md transition">
+                        🏠 返回挑戰首頁
+                    </button>
+                </div>
+
+                <div id="wrong-review-section" class="hidden text-left pt-4 border-t-2 border-slate-100 space-y-4">
+                    <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span>📝</span> <span id="wrong-review-title">錯題回顧與解析</span>
+                    </h3>
+                    <div id="wrong-review-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁尾（單排呈現，不重複連結） -->
+    <footer class="bg-white border-t-2 border-slate-200 py-5 mt-8 px-4">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-sm font-bold text-slate-700">
+            <span id="footer-copyright">© <a id="footer-brand-link" href="https://chtunggh.github.io/homepage/index.html" target="_blank" rel="noopener noreferrer" class="font-black text-slate-900 hover:text-indigo-600 underline decoration-slate-300 underline-offset-4 transition-colors">2026 智柏數位教育工作室</a>. 版權所有，未經授權請勿轉載。</span>
+            <button type="button" id="footer-line-btn" onclick="openLineQrModal()" class="text-emerald-700 hover:text-emerald-800 font-black underline decoration-emerald-300 underline-offset-4 transition-colors cursor-pointer">客服 LINE：@787ubyzm</button>
+        </div>
+    </footer>
+
+    <!-- LINE QR Code 彈跳視窗 -->
+    <div id="line-qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="closeLineQrModal(event)">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border-2 border-emerald-200 space-y-4 animate-pop" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-slate-900">💬 加入客服 LINE</h3>
+                <button type="button" onclick="closeLineQrModal()" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center transition">✕</button>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-600">請掃描下方 QR Code 加入好友<br><span class="text-emerald-700 font-black">ID：@787ubyzm</span></p>
+            <div class="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border-2 border-emerald-100 shadow-inner flex items-center justify-center">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=https%3A%2F%2Fline.me%2FR%2Fti%2Fp%2F%40787ubyzm" alt="LINE @787ubyzm QR Code" class="w-full h-full object-contain rounded-lg" loading="lazy">
+            </div>
+            <div class="flex flex-col gap-2 pt-1">
+                <a href="https://line.me/R/ti/p/@787ubyzm" target="_blank" rel="noopener noreferrer" class="w-full px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-md transition">
+                    前往 LINE 加入好友
+                </a>
+                <button type="button" onclick="closeLineQrModal()" class="w-full px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-2xl transition text-sm">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 語系狀態與 UI 文案 ====================
+        let currentLang = 'zh';
+        let selectedPhaseIdx = 4; // 預設顯示滿月
+        let currentGalleryCat = 'phases';
+        let simTimer = null;
+        let lastSelectedIdx = null;
+        let lastPraiseIdx = 0;
+
+        const uiText = {
+            zh: {
+                pageTitle: "月相變化探索與小測驗｜星空小達人",
+                brandTitle: "月相變化探索樂園",
+                brandSubtitle: "國小中高年級 • 星空小達人互動百科",
+                navHome: "🌕 月相模擬",
+                navGallery: "📚 圖鑑學習",
+                navQuiz: "🏆 30題挑戰",
+                fsLabel: "字",
+                fsSmall: "小",
+                fsMedium: "中",
+                fsLarge: "大",
+                heroBadge: "✨ 歡迎來到宇宙觀星站",
+                heroTitle: "為什麼月亮會時圓時缺？<br class=\"hidden sm:inline\">跟著月球繞地球，揭開 8 大月相的秘密！",
+                heroDesc: "月亮本身不會發光，它反射的是太陽的光！當月球繞著地球公轉一圈（約 29.5 天），我們從地球看到的受光面角度改變，就形成了神奇的月相變化喔！",
+                heroBtnGallery: "📖 逛逛圖鑑區",
+                heroBtnQuiz: "🎯 開始 30 題挑戰",
+                wheelHeading: "互動月球公轉軌道（北極俯視）",
+                wheelHint: "點擊月相看形狀",
+                wheelSubhint: "太陽光從右邊照過來，月球永遠只有朝向太陽的右半邊被照亮！",
+                sunLabel: "太陽光",
+                earthLabel: "地球",
+                timeLabel: "出現時段：",
+                sideLabel: "亮面方向：",
+                illumLabel: (p) => `亮面比例：${p}%`,
+                phaseBadge: (id) => `第 ${id} 個月相`,
+                songTitle: "月相超好記口訣",
+                songTag1: "上半月",
+                songLine1: "上上上西西（亮右邊、在西天）",
+                songTag2: "十五圓",
+                songLine2: "十五滿月高高掛（整夜都看得到）",
+                songTag3: "下半月",
+                songLine3: "下下下東東（亮左邊、在東天）",
+                songTip: "💡 記住：從初一到十五「右邊亮」，十五到三十「左邊亮」！",
+                simTitle: "農曆 30 天月相變化模擬器",
+                simSubtitle: "拖動下方滑桿或按下播放鍵，看看月亮每天怎麼慢慢變圓又變缺！",
+                simPlay: "▶️ 播放月相動畫",
+                simPause: "⏸️ 暫停動畫",
+                simDay: (d) => `農曆第 ${d} 天`,
+                simLabels: ["初一 新月", "初八 上弦", "十五 滿月", "廿二 下弦", "三十 新月"],
+                galleryTitle: "📚 月相與天文圖鑑",
+                gallerySubtitle: "認識八大月相的形狀與時間，再看看日食和月食怎麼發生！",
+                galleryBtns: {
+                    phases: "🌕 八大月相",
+                    schedule: "⏰ 口訣時間表",
+                    eclipse: "🌑 日食與月食"
+                },
+                quizStartTitle: "月相變化大挑戰！",
+                quizStartDesc: "準備好測試你的月亮知識了嗎？題目涵蓋月相名稱、農曆日期、亮面形狀、出現時間方位，還有日食與月食喔！",
+                modeAllTitle: "全部 30 題完整挑戰",
+                modeAllDesc: "挑戰最強稱號「超級月亮小博士」",
+                modeQuickTitle: "隨機 10 題快問快答",
+                modeQuickDesc: "輕鬆小試身手，隨時再來一局",
+                qPrefix: "第 ",
+                qSuffix: " 題",
+                qScoreLabel: "得分：",
+                praises: ["🎉 太棒了！完全正確！", "🌟 好厲害！星空小天才！", "👏 答對了！繼續保持！"],
+                wrongTitle: (ans) => `💪 差一點點！正確答案是「${ans}」`,
+                explainPrefix: "💡 解析：",
+                nextBtn: "下一題 ➜",
+                finishBtn: "看我的成績單 🎉",
+                resTitleLabel: "獲得稱號",
+                resCorrectLabel: "答對題數",
+                resScoreLabel: "最終得分",
+                retryPrefix: "🔄 錯題重練 (",
+                retrySuffix: "題)",
+                backStart: "🏠 返回挑戰首頁",
+                wrongReviewTitle: "錯題回顧與解析",
+                yourAnswer: "你的答案：",
+                correctAnswer: "正確答案：",
+                titles: {
+                    s90: "超級月亮小博士",
+                    s75: "星空觀測大達人",
+                    s60: "天文探索小尖兵",
+                    s0: "宇宙萌新探險家"
+                }
+            },
+            en: {
+                pageTitle: "Moon Phases Explorer & Quiz",
+                brandTitle: "Moon Phases Park",
+                brandSubtitle: "Kids' Interactive Guide to the Lunar Cycle",
+                navHome: "🌕 Simulator",
+                navGallery: "📚 Gallery",
+                navQuiz: "🏆 30-Q Quiz",
+                fsLabel: "Size",
+                fsSmall: "S",
+                fsMedium: "M",
+                fsLarge: "L",
+                heroBadge: "✨ Welcome to the Space Observatory",
+                heroTitle: "Why Does the Moon Change Shape?<br class=\"hidden sm:inline\">Orbit Earth and Discover All 8 Moon Phases!",
+                heroDesc: "The Moon doesn't make its own light—it reflects sunlight! As it orbits Earth every ~29.5 days, the lit half we see changes angle, creating the magical lunar cycle.",
+                heroBtnGallery: "📖 Browse Gallery",
+                heroBtnQuiz: "🎯 Start 30-Q Quiz",
+                wheelHeading: "Interactive Lunar Orbit (Top View)",
+                wheelHint: "Click any phase",
+                wheelSubhint: "Sunlight comes from the right, always lighting up the Moon's right half!",
+                sunLabel: "Sunlight",
+                earthLabel: "Earth",
+                timeLabel: "Best Viewing: ",
+                sideLabel: "Lit Side: ",
+                illumLabel: (p) => `Lit: ${p}%`,
+                phaseBadge: (id) => `Phase #${id} of 8`,
+                songTitle: "Easy Memory Trick",
+                songTag1: "Waxing",
+                songLine1: "Light on the RIGHT — growing bright!",
+                songTag2: "Full Moon",
+                songLine2: "Day 15 glows round all night long!",
+                songTag3: "Waning",
+                songLine3: "Light on the LEFT — shrinking away!",
+                songTip: "💡 Tip: Days 1–15 are lit on the right; Days 15–30 are lit on the left!",
+                simTitle: "30-Day Lunar Cycle Simulator",
+                simSubtitle: "Drag the slider or press Play to watch the Moon grow full and shrink back!",
+                simPlay: "▶️ Play Animation",
+                simPause: "⏸️ Pause",
+                simDay: (d) => `Lunar Day ${d}`,
+                simLabels: ["Day 1 New", "Day 8 1st Qtr", "Day 15 Full", "Day 22 3rd Qtr", "Day 30 New"],
+                galleryTitle: "📚 Moon & Space Gallery",
+                gallerySubtitle: "Explore the 8 phases, viewing schedule, and how solar & lunar eclipses happen!",
+                galleryBtns: {
+                    phases: "🌕 8 Phases",
+                    schedule: "⏰ Time Chart",
+                    eclipse: "🌑 Eclipses"
+                },
+                quizStartTitle: "Moon Phases Challenge!",
+                quizStartDesc: "Ready to test your knowledge? Questions cover phase names, lunar dates, lit shapes, viewing times, and eclipses!",
+                modeAllTitle: "Full 30-Question Challenge",
+                modeAllDesc: "Aim for the top title: Moon Grandmaster",
+                modeQuickTitle: "Quick 10-Question Quiz",
+                modeQuickDesc: "A fun, fast warm-up anytime",
+                qPrefix: "Q ",
+                qSuffix: "",
+                qScoreLabel: "Score: ",
+                praises: ["🎉 Awesome! Spot on!", "🌟 Amazing! Space Genius!", "👏 Correct! Keep it up!"],
+                wrongTitle: (ans) => `💪 Almost! The correct answer is "${ans}"`,
+                explainPrefix: "💡 Fun Fact: ",
+                nextBtn: "Next ➜",
+                finishBtn: "See My Results 🎉",
+                resTitleLabel: "Title Earned",
+                resCorrectLabel: "Correct",
+                resScoreLabel: "Final Score",
+                retryPrefix: "🔄 Retry Wrong (",
+                retrySuffix: ")",
+                backStart: "🏠 Back to Quiz Home",
+                wrongReviewTitle: "Review Missed Questions",
+                yourAnswer: "Your answer: ",
+                correctAnswer: "Correct answer: ",
+                titles: {
+                    s90: "Moon Grandmaster",
+                    s75: "Stargazer Pro",
+                    s60: "Space Scout",
+                    s0: "Curious Astronaut"
+                }
+            }
+        };
+
+        // ==================== 八大月相資料庫 ====================
+        // phase: 0=新月, 0.25=上弦, 0.5=滿月, 0.75=下弦
+        const phasesData = [
+            { id: 1, phase: 0, name: "新月（朔）", short: "新月", lunar: "農曆初一", illum: 0, tag: "暗面朝地球，看不見月亮",
+              desc: "月球剛好跑到太陽和地球中間！被陽光照亮的那一面背對著我們，所以從地球看過去幾乎完全暗暗的，只有在日全食時才看得見它的輪廓喔。",
+              time: "和太陽同升同落（白天在天上，晚上看不見）", side: "整顆暗暗的（約 0% 亮）",
+              en: { name: "New Moon", short: "New", lunar: "Lunar Day 1", tag: "Dark side faces Earth", desc: "The Moon sits right between Earth and the Sun. Its bright side faces away from us, making it invisible in the night sky!", time: "Rises and sets with the Sun (out during daytime)", side: "Completely dark (~0% lit)" } },
+            { id: 2, phase: 0.125, name: "眉月（峨眉月）", short: "眉月", lunar: "農曆初二～初六", illum: 15, tag: "細細彎彎像微笑的眉毛",
+              desc: "過了初一，月亮向右邊露出一條細細的亮邊，像彎彎的眉毛或小香蕉，傍晚太陽下山後不久可以在西邊天空看到它。",
+              time: "傍晚出現在西邊天空，不久就落下", side: "右邊一小條彎彎的亮光",
+              en: { name: "Waxing Crescent", short: "Wax. Cres.", lunar: "Lunar Days 2–6", tag: "A thin glowing smile", desc: "A slim sliver of sunlight appears on the right side like a curved eyebrow just after sunset in the west!", time: "Visible in the western sky right after sunset", side: "Thin crescent on the RIGHT" } },
+            { id: 3, phase: 0.25, name: "上弦月", short: "上弦月", lunar: "農曆初七～初八", illum: 50, tag: "右半邊亮亮的半圓形",
+              desc: "月亮已經走完公轉軌道的四分之一！我們剛好可以看到它被照亮的一半，也就是「右半圓」亮起來，形狀像英文字母 D。",
+              time: "中午升起、傍晚在頭頂，半夜西邊落下", side: "右半邊亮（上半月・上上上西西）",
+              en: { name: "First Quarter", short: "1st Quarter", lunar: "Lunar Days 7–8", tag: "Right half shines bright", desc: "The Moon is one-quarter around Earth! Its right half lights up like a crisp letter 'D'.", time: "Rises at noon, high at sunset, sets at midnight", side: "RIGHT half lit" } },
+            { id: 4, phase: 0.375, name: "盈凸月", short: "盈凸月", lunar: "農曆初九～十四", illum: 85, tag: "越來越飽滿，準備變滿月",
+              desc: "亮面已經超過一半囉！月亮一天比一天圓潤胖嘟嘟的，就像吃飽了光亮一樣，很快就準備變成圓滾滾的滿月啦。",
+              time: "下午升起，大半個晚上都看得到", side: "右邊大部分亮（只缺左邊一小角）",
+              en: { name: "Waxing Gibbous", short: "Wax. Gibb.", lunar: "Lunar Days 9–14", tag: "Plump and growing rounder", desc: "More than half of the Moon glows now, swelling bigger each night on its way to Full Moon!", time: "Rises in the afternoon, visible most of the night", side: "Mostly lit on the RIGHT" } },
+            { id: 5, phase: 0.5, name: "滿月（望）", short: "滿月", lunar: "農曆十五～十六", illum: 100, tag: "整顆圓滾滾，像大白玉盤",
+              desc: "地球跑到太陽和月球中間，太陽的光毫無遮擋地照亮面向我們的整張月亮臉！這時候的月亮又大又亮，整晚都可以賞月喔。",
+              time: "傍晚從東邊升起、半夜在頭頂、清晨西邊落下", side: "整顆圓形全亮（100% 亮）",
+              en: { name: "Full Moon", short: "Full", lunar: "Lunar Days 15–16", tag: "Completely bright & round", desc: "Earth sits between the Sun and the Moon, letting sunlight illuminate the entire face we see—shining bright all night!", time: "Rises at sunset, sets at sunrise", side: "100% fully lit circle" } },
+            { id: 6, phase: 0.625, name: "虧凸月", short: "虧凸月", lunar: "農曆十七～廿一", illum: 85, tag: "過了十五，右邊開始變暗",
+              desc: "滿月過後，月亮開始一天天瘦下來，這次換「右邊」先慢慢缺一角，左邊仍然非常明亮飽滿！",
+              time: "晚上較晚升起，直到隔天早上還看得到", side: "左邊大部分亮（右邊開始缺角）",
+              en: { name: "Waning Gibbous", short: "Wan. Gibb.", lunar: "Lunar Days 17–21", tag: "Slowly shrinking from the right", desc: "After Full Moon, darkness nibbles away at the right edge while the left side stays bright and plump.", time: "Rises late evening, stays into morning", side: "Mostly lit on the LEFT" } },
+            { id: 7, phase: 0.75, name: "下弦月", short: "下弦月", lunar: "農曆廿二～廿三", illum: 50, tag: "左半邊亮亮的半圓形",
+              desc: "月亮已經繞行了四分之三圈，這次換成「左半圓」亮起來，剛好跟上弦月相反！通常要半夜到清晨才會出現在東邊天空。",
+              time: "半夜升起、清晨在頭頂，中午落下", side: "左半邊亮（下半月・下下下東東）",
+              en: { name: "Third Quarter", short: "3rd Quarter", lunar: "Lunar Days 22–23", tag: "Left half shines bright", desc: "Three-quarters through its orbit, now the left half shines like a backwards letter 'D'!", time: "Rises at midnight, high at dawn, sets at noon", side: "LEFT half lit" } },
+            { id: 8, phase: 0.875, name: "殘月", short: "殘月", lunar: "農曆廿四～廿九", illum: 15, tag: "天亮前東方的細細彎月",
+              desc: "農曆月底囉！月亮又變回細細的一彎，亮面在「左邊」，通常在天快亮之前的清晨東邊天空才看得到，接著又會回到新月重新開始！",
+              time: "凌晨出現在東邊天空，天亮後就看不清", side: "左邊一小條彎彎的亮光",
+              en: { name: "Waning Crescent", short: "Wan. Cres.", lunar: "Lunar Days 24–29", tag: "A thin morning sliver", desc: "At the end of the lunar month, only a slim curved sliver glows on the left before sunrise.", time: "Appears in the eastern sky right before dawn", side: "Thin crescent on the LEFT" } }
+        ];
+
+        // ==================== 精準 SVG 月相生成器 ====================
+        // p 為 0~1（0=新月, 0.25=上弦右半亮, 0.5=滿月, 0.75=下弦左半亮）
+        function getMoonSVGInner(p, size = 100) {
+            const r = size * 0.42;
+            const cx = size / 2;
+            const cy = size / 2;
+            const norm = ((p % 1) + 1) % 1;
+            const k = Math.cos(norm * 2 * Math.PI); // 1(new) -> 0(1st) -> -1(full) -> 0(3rd) -> 1(new)
+
+            const bg = '#1e293b';
+            const lit = '#fde68a';
+            const crater = '#f59e0b';
+
+            let shape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${bg}" />`;
+
+            if (norm > 0.005 && norm < 0.995) {
+                if (Math.abs(norm - 0.5) < 0.015) {
+                    // 滿月
+                    shape += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${lit}" />`;
+                } else {
+                    // 計算明暗交界線橢圓水平半徑 rx = |k| * r
+                    const rx = Math.abs(k) * r;
+                    const topY = cy - r;
+                    const botY = cy + r;
+                    let d = '';
+                    if (norm < 0.5) {
+                        // 上半月：右半圓必亮
+                        const outerArc = `M ${cx} ${topY} A ${r} ${r} 0 0 1 ${cx} ${botY}`;
+                        // k > 0 (眉月): 內弧向右彎 (sweep 0); k < 0 (盈凸): 內弧向左鼓 (sweep 1)
+                        const sweep = k > 0 ? 0 : 1;
+                        d = `${outerArc} A ${rx} ${r} 0 0 ${sweep} ${cx} ${topY} Z`;
+                    } else {
+                        // 下半月：左半圓必亮
+                        const outerArc = `M ${cx} ${topY} A ${r} ${r} 0 0 0 ${cx} ${botY}`;
+                        // k < 0 (虧凸): 內弧向右鼓 (sweep 0); k > 0 (殘月): 內弧向左彎 (sweep 1)
+                        const sweep = k > 0 ? 1 : 0;
+                        d = `${outerArc} A ${rx} ${r} 0 0 ${sweep} ${cx} ${topY} Z`;
+                    }
+                    shape += `<path d="${d}" fill="${lit}" />`;
+                }
+            }
+
+            // 淡色月球環形山裝飾（只裁切在亮面範圍內）
+            const clipId = `mc-${Math.round(norm * 1000)}-${Math.round(Math.random() * 9999)}`;
+            shape += `
+                <circle cx="${cx - r * 0.25}" cy="${cy - r * 0.22}" r="${r * 0.12}" fill="${crater}" opacity="0.12" />
+                <circle cx="${cx + r * 0.28}" cy="${cy - r * 0.10}" r="${r * 0.16}" fill="${crater}" opacity="0.12" />
+                <circle cx="${cx + r * 0.12}" cy="${cy + r * 0.30}" r="${r * 0.10}" fill="${crater}" opacity="0.12" />
+                <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.35" />
+            `;
+            return shape;
+        }
+
+        // ==================== 完整 30 題精選測驗題庫 ====================
+        const quizDatabase = [
+            // 月相名稱與順序 (6題)
+            { cat: "名稱與順序", q: "月球被太陽照亮的面完全背對地球，我們幾乎看不見它，這個月相叫做？", opts: ["滿月（望）", "新月（朔）", "上弦月", "眉月"], ans: 1, exp: "農曆初一時月球位在太陽與地球之間，亮面背對地球，稱為「新月」或「朔」。",
+              en: { cat: "Names & Order", q: "When the Moon's lit side faces completely away from Earth, what phase is it?", opts: ["Full Moon", "New Moon", "First Quarter", "Crescent Moon"], exp: "At New Moon (Lunar Day 1), the Moon sits between Earth and the Sun so its dark side faces us." } },
+            { cat: "名稱與順序", q: "整顆圓滾滾又明亮的月亮叫做「滿月」，它在古代農曆中又稱為？", opts: ["朔", "望", "弦", "晦"], ans: 1, exp: "「朔」指初一新月，「望」指十五滿月！",
+              en: { cat: "Names & Order", q: "Which traditional Chinese name refers to the Full Moon?", opts: ["Shuò (朔)", "Wàng (望)", "Xián (弦)", "Huì (晦)"], exp: "In Chinese lunar calendars, 朔 is New Moon and 望 is Full Moon!" } },
+            { cat: "名稱與順序", q: "下列哪一個月相是從「新月」慢慢變成「滿月」的正確順序？", opts: ["新月→上弦月→眉月→滿月", "新月→眉月→上弦月→盈凸月→滿月", "新月→殘月→下弦月→滿月", "滿月→盈凸月→上弦月→新月"], ans: 1, exp: "上半月月亮會由細變粗、由暗變亮：新月→眉月→上弦月→盈凸月→滿月。",
+              en: { cat: "Names & Order", q: "Which order correctly goes from New Moon to Full Moon?", opts: ["New → 1st Quarter → Crescent → Full", "New → Wax. Crescent → 1st Quarter → Wax. Gibbous → Full", "New → Waning Crescent → 3rd Quarter → Full", "Full → Wax. Gibbous → 1st Quarter → New"], exp: "As the Moon waxes, it grows: New → Crescent → First Quarter → Gibbous → Full." } },
+            { cat: "名稱與順序", q: "從「滿月」之後慢慢變小、直到下次「新月」之前，依序會經過哪兩個主要階段？", opts: ["眉月與上弦月", "盈凸月與上弦月", "下弦月與殘月", "滿月與眉月"], ans: 2, exp: "下半月的順序是：滿月→虧凸月→下弦月→殘月→新月。",
+              en: { cat: "Names & Order", q: "After Full Moon, which two phases come on the way back to New Moon?", opts: ["Waxing Crescent & 1st Quarter", "Waxing Gibbous & 1st Quarter", "Third Quarter & Waning Crescent", "Full Moon & Waxing Crescent"], exp: "After Full Moon, the Moon wanes through Gibbous → Third Quarter → Waning Crescent → New." } },
+            { cat: "名稱與順序", q: "形狀像細細彎彎眉毛，出現在「農曆初三」傍晚西邊天空的月相叫做？", opts: ["殘月", "眉月", "滿月", "下弦月"], ans: 1, exp: "上半月細細彎彎、亮面在右邊的叫做「眉月」（峨眉月）。",
+              en: { cat: "Names & Order", q: "What is the thin eyebrow-shaped Moon seen in the west around Lunar Day 3 called?", opts: ["Waning Crescent", "Waxing Crescent", "Full Moon", "Third Quarter"], exp: "The growing thin crescent right after New Moon is called a Waxing Crescent!" } },
+            { cat: "名稱與順序", q: "「盈凸月」和「虧凸月」中的「盈」與「虧」分別是什麼意思？", opts: ["高與低", "變滿（增加）與變缺（減少）", "冷與熱", "東邊與西邊"], ans: 1, exp: "「盈」代表越來越大、趨向圓滿；「虧」代表越來越小、開始缺角。",
+              en: { cat: "Names & Order", q: "What do 'Waxing' and 'Waning' mean when describing Moon phases?", opts: ["High & Low", "Growing brighter & Shrinking darker", "Hot & Cold", "East & West"], exp: "Waxing means getting more lit (growing toward Full), and waning means getting less lit (shrinking toward New)." } },
+
+            // 農曆日期與週期 (6題)
+            { cat: "日期與週期", q: "月相從一次「新月」變化到下一次「新月」，大約需要幾天？", opts: ["7 天", "15 天", "29.5 天", "365 天"], ans: 2, exp: "一個完整的月相週期（朔望月）大約是 29.5 天，這就是農曆一個月只有 29 天或 30 天的原因喔！",
+              en: { cat: "Dates & Cycle", q: "About how many days does one full lunar cycle take (New Moon to New Moon)?", opts: ["7 days", "15 days", "29.5 days", "365 days"], exp: "A complete cycle takes about 29.5 days—that's why lunar months last 29 or 30 days!" } },
+            { cat: "日期與週期", q: "我們平常最熟悉的「中秋節」賞月（滿月），是農曆的哪一天？", opts: ["正月初一", "八月十五", "五月初五", "七月初七"], ans: 1, exp: "農曆八月十五剛好是滿月（望），大家會一起賞月、吃月餅！",
+              en: { cat: "Dates & Cycle", q: "On which lunar date do people celebrate the Mid-Autumn Festival under a Full Moon?", opts: ["1st day of Month 1", "15th day of Month 8", "5th day of Month 5", "7th day of Month 7"], exp: "The 15th day of the 8th lunar month always aligns with a bright Full Moon!" } },
+            { cat: "日期與週期", q: "「上弦月」通常出現在農曆的什麼時候？", opts: ["初一", "初七～初八", "十五", "廿二～廿三"], ans: 1, exp: "一個月約 30 天，四分之一圈就是農曆初七到初八左右。",
+              en: { cat: "Dates & Cycle", q: "Around which lunar days does the First Quarter Moon appear?", opts: ["Day 1", "Days 7–8", "Day 15", "Days 22–23"], exp: "One quarter of the ~29.5-day cycle falls around Lunar Days 7–8." } },
+            { cat: "日期與週期", q: "「下弦月」通常出現在農曆的什麼時候？", opts: ["初一", "初七～初八", "十五", "廿二～廿三"], ans: 3, exp: "四分之三圈大約是農曆廿二到廿三日，這時會看到左半邊亮的下弦月。",
+              en: { cat: "Dates & Cycle", q: "Around which lunar days does the Third Quarter Moon appear?", opts: ["Day 1", "Days 7–8", "Day 15", "Days 22–23"], exp: "Three-quarters through the lunar cycle falls around Lunar Days 22–23." } },
+            { cat: "日期與週期", q: "如果農曆某個月有 30 天，那麼「新月」通常在哪一天出現？", opts: ["初一", "初五", "十五", "二十"], ans: 0, exp: "農曆每個月的「初一」就是從新月（朔）開始計算的！",
+              en: { cat: "Dates & Cycle", q: "In the lunar calendar, every month begins on which Moon phase?", opts: ["New Moon (Day 1)", "Waxing Crescent", "Full Moon", "Third Quarter"], exp: "Day 1 of every lunar month starts right at New Moon!" } },
+            { cat: "日期與週期", q: "如果今天是農曆十五（滿月），大約再過「兩個星期」會變成什麼月相？", opts: ["又是滿月", "新月", "上弦月", "盈凸月"], ans: 1, exp: "從滿月到下一次新月大約是半個週期，也就是 14～15 天（約兩週）。",
+              en: { cat: "Dates & Cycle", q: "If tonight is a Full Moon, what phase will we see in about TWO weeks?", opts: ["Another Full Moon", "New Moon", "First Quarter", "Waxing Gibbous"], exp: "Two weeks is half a lunar cycle—going from Full Moon back to New Moon!" } },
+
+            // 形狀與亮面變化 (6題)
+            { cat: "形狀與亮面", q: "在北半球（例如台灣），從農曆初一到十五（上半月），月亮亮起來的是哪一邊？", opts: ["左邊", "右邊", "上面", "下面"], ans: 1, exp: "口訣「上上上西西」：上半月（初一到十五）亮在右邊（朝西），慢慢變滿！",
+              en: { cat: "Shape & Light", q: "From Earth's Northern Hemisphere, which side is lit during the WAXING half (Days 1–15)?", opts: ["Left side", "Right side", "Top half", "Bottom half"], exp: "During Days 1–15 (waxing), the Moon lights up on the RIGHT side!" } },
+            { cat: "形狀與亮面", q: "從農曆十五到三十（下半月），月亮亮起來的是哪一邊？", opts: ["左邊", "右邊", "上面", "下面"], ans: 0, exp: "口訣「下下下東東」：下半月（十五到三十）換成左邊亮！",
+              en: { cat: "Shape & Light", q: "Which side of the Moon is lit during the WANING half (Days 15–30)?", opts: ["Left side", "Right side", "Top half", "Bottom half"], exp: "After Full Moon (waning), the LEFT side remains lit as darkness grows from the right." } },
+            { cat: "形狀與亮面", q: "「上弦月」與「下弦月」在亮面比例上有什麼共同點？", opts: ["都全亮 (100%)", "都全暗 (0%)", "都剛好亮一半 (50%)", "都只有細細一條"], ans: 2, exp: "上弦月（右半亮）和下弦月（左半亮）都剛好呈現亮 50% 的半圓形喔！",
+              en: { cat: "Shape & Light", q: "How much of the Moon's face is lit during both First and Third Quarter?", opts: ["100% full", "0% dark", "50% (half)", "10% sliver"], exp: "Both quarter moons look like half-circles—50% lit on the right (1st) or left (3rd)!" } },
+            { cat: "形狀與亮面", q: "某個晚上你在天空看到一顆「右半邊亮亮的半圓形」月亮，今天大約是農曆幾號？", opts: ["初一", "初七～初八", "十五", "廿二～廿三"], ans: 1, exp: "右半圓亮的是「上弦月」，出現時間在農曆初七到初八左右。",
+              en: { cat: "Shape & Light", q: "You spot a half-moon lit on the RIGHT side. Roughly what lunar day is it?", opts: ["Day 1", "Days 7–8", "Day 15", "Days 22–23"], exp: "A right-lit half-moon is the First Quarter Moon around Lunar Days 7–8." } },
+            { cat: "形狀與亮面", q: "「滿月」的時候，月球面對地球這一面的亮面比例大約是多少？", opts: ["25%", "50%", "75%", "100%"], ans: 3, exp: "滿月時整面面對地球的部分都被陽光照亮，亮面比例接近 100%！",
+              en: { cat: "Shape & Light", q: "During a Full Moon, what percentage of the Earth-facing side is lit?", opts: ["25%", "50%", "75%", "100%"], exp: "Nearly 100% of the Moon's visible face reflects sunlight during a Full Moon!" } },
+            { cat: "形狀與亮面", q: "從地球看「盈凸月」時，月亮看起來是什麼樣子？", opts: ["完全黑黑的", "細細像眉毛", "剛好一半亮", "超過一半亮、圓潤飽滿"], ans: 3, exp: "「盈凸月」的亮面超過 50%，看起來胖嘟嘟的，準備變成滿月。",
+              en: { cat: "Shape & Light", q: "What does a Waxing Gibbous Moon look like?", opts: ["Completely dark", "A thin eyebrow", "Exactly half lit", "More than half lit and plump"], exp: "Gibbous means 'humpbacked'—more than half of the Moon is glowing brightly!" } },
+
+            // 出現時間與方位 (6題)
+            { cat: "時間與方位", q: "我們什麼時候「最容易」在天空看到一整晚都在的「滿月」？", opts: ["只有中午", "傍晚東邊升起、半夜在頭頂、清晨西邊落下", "只有凌晨 5 點", "晚上永遠看不到"], ans: 1, exp: "滿月跟太陽位在地球的兩側，所以太陽一下山，滿月就從東邊升起，陪我們整整一個晚上！",
+              en: { cat: "Time & Sky", q: "When can we see a Full Moon in the sky?", opts: ["Only at noon", "All night (rises east at sunset, sets west at dawn)", "Only at 5 AM", "Never at night"], exp: "Because it sits opposite the Sun, the Full Moon rises at sunset and shines all night!" } },
+            { cat: "時間與方位", q: "傍晚太陽剛下山時，在「西邊」天空看到細細的眉月，表示現在大約是農曆？", opts: ["月初（初二～初六）", "月中（十五）", "月底（廿七～廿九）", "白天看不到"], ans: 0, exp: "月初的眉月離太陽不遠，會在傍晚跟在太陽後面出現在西邊天空喔！",
+              en: { cat: "Time & Sky", q: "If you see a thin crescent in the WEST right after sunset, when is it in the lunar month?", opts: ["Early month (Days 2–6)", "Mid-month (Day 15)", "Late month (Days 27–29)", "Impossible to tell"], exp: "Waxing Crescents trail close behind the Sun, shining low in the west at dusk!" } },
+            { cat: "時間與方位", q: "清晨天快亮前，在「東邊」天空看到一彎左邊亮的月亮，它是？", opts: ["新月", "眉月", "上弦月", "殘月"], ans: 3, exp: "月底的「殘月」在太陽升起前先行出現在東邊天空，亮面在左邊！",
+              en: { cat: "Time & Sky", q: "A thin left-lit sliver seen in the EAST right before sunrise is called a…", opts: ["New Moon", "Waxing Crescent", "First Quarter", "Waning Crescent"], exp: "The Waning Crescent rises ahead of the Sun in the eastern dawn sky!" } },
+            { cat: "時間與方位", q: "口訣「上上上西西」中的「西西」提醒我們，上弦月在黃昏傍晚時位在天空哪一側？", opts: ["西邊天空（月面朝西）", "東邊天空（月面朝東）", "正北邊", "正地下"], ans: 0, exp: "上弦月在傍晚位於南方偏西，亮面朝西邊（右邊），所以叫「上上上西西」。",
+              en: { cat: "Time & Sky", q: "In the evening sky at sunset, which side of the sky is the First Quarter Moon heading toward?", opts: ["West (lit edge faces west)", "East", "Straight north", "Below the horizon"], exp: "The First Quarter Moon sits high at sunset and sets toward the WEST at midnight!" } },
+            { cat: "時間與方位", q: "哪一個月相通常要等到「半夜」才會從東邊升起，清晨還掛在頭頂？", opts: ["新月", "上弦月", "滿月", "下弦月"], ans: 3, exp: "「下弦月」半夜升起、清晨中天、中午落下，常常在早上上學時還能看到喔！",
+              en: { cat: "Time & Sky", q: "Which Moon phase rises around MIDNIGHT and sits high in the sky at sunrise?", opts: ["New Moon", "First Quarter", "Full Moon", "Third Quarter"], exp: "The Third Quarter Moon rises at midnight and lingers high in the morning sky!" } },
+            { cat: "時間與方位", q: "「白天」有沒有機會在藍藍的天空中看到月亮？", opts: ["完全不可能", "有！例如上弦月或下弦月", "只有滿月才能", "只有下雨天才能"], ans: 1, exp: "當然有！上弦月中午升起、下弦月清晨到中午也在天上，天氣晴朗時常能看見白晝月亮。",
+              en: { cat: "Time & Sky", q: "Can you ever spot the Moon during the daytime?", opts: ["No, never!", "Yes! Quarter moons often appear in daylight", "Only during a Full Moon", "Only when it rains"], exp: "Yes! First and Third Quarter Moons spend hours above the horizon in broad daylight." } },
+
+            // 原理、日食與月食 (6題)
+            { cat: "原理與日月食", q: "夜晚的月亮看起來那麼明亮，其實是因為？", opts: ["月亮像太陽一樣自己發光", "月亮反射太陽的光", "月亮上有好多霓虹燈", "地球反射光給太陽"], ans: 1, exp: "月球本身不會發光，它是靠表面反射太陽光才看起來亮晶晶的喔！",
+              en: { cat: "Science & Eclipses", q: "Why does the Moon shine so brightly at night?", opts: ["It burns like a star", "It reflects sunlight", "It glows with lava", "Earth lights it up like a lamp"], exp: "The Moon produces no light of its own—it reflects bright sunlight!" } },
+            { cat: "原理與日月食", q: "從太空看，月球永遠有幾分之幾的面積被太陽照亮？", opts: ["四分之一", "一半（二分之一）", "全部", "會自己變多變少"], ans: 1, exp: "因為太陽從同一個方向照射球體，所以月球永遠剛好有一半（朝太陽那面）是亮的！",
+              en: { cat: "Science & Eclipses", q: "Viewed from space, how much of the Moon is lit by the Sun at any moment?", opts: ["One-quarter", "Exactly half (50%)", "All 100%", "It changes constantly"], exp: "Sunlight always illuminates exactly ONE HALF of the spherical Moon!" } },
+            { cat: "原理與日月食", q: "發生「日食」的時候，太陽、地球、月球的排列順序是？", opts: ["太陽 — 月球 — 地球", "太陽 — 地球 — 月球", "月球 — 太陽 — 地球", "三個排成三角形"], ans: 0, exp: "日食是「月球」跑到太陽和地球中間，擋住了太陽光！",
+              en: { cat: "Science & Eclipses", q: "During a SOLAR eclipse, what is the alignment order?", opts: ["Sun — Moon — Earth", "Sun — Earth — Moon", "Moon — Sun — Earth", "A triangle"], exp: "In a solar eclipse, the Moon steps between the Sun and Earth, casting a shadow on us!" } },
+            { cat: "原理與日月食", q: "「日食」只可能發生在農曆的什麼月相？", opts: ["新月（初一）", "上弦月（初八）", "滿月（十五）", "下弦月（廿二）"], ans: 0, exp: "只有在「新月」時月球才位在太陽和地球中間，有機會擋住陽光形成日食。",
+              en: { cat: "Science & Eclipses", q: "A SOLAR eclipse can ONLY happen during which Moon phase?", opts: ["New Moon", "First Quarter", "Full Moon", "Third Quarter"], exp: "Only at New Moon is the Moon positioned directly between the Sun and Earth." } },
+            { cat: "原理與日月食", q: "發生「月食」的時候，是誰的影子遮住了月亮？", opts: ["太陽的影子", "地球的影子", "雲層的影子", "火星的影子"], ans: 1, exp: "月食時排成「太陽—地球—月球」，地球擋住陽光，影子落到滿月上！",
+              en: { cat: "Science & Eclipses", q: "During a LUNAR eclipse, what casts a shadow across the Moon?", opts: ["The Sun", "Earth", "Clouds", "Mars"], exp: "Earth sits between the Sun and Full Moon, casting its shadow across the lunar face!" } },
+            { cat: "原理與日月食", q: "觀測「日食」的時候，最重要的安全守則是什麼？", opts: ["可以直接用肉眼盯著太陽看", "戴一般太陽眼鏡就好", "絕對不能直視太陽，要使用專用日食觀測鏡或投影法", "拿普通放大鏡對著太陽看"], ans: 2, exp: "太陽光非常強烈，直接看會嚴重傷害眼睛！必須戴合格的日食濾光眼鏡或用針孔投影法觀測。",
+              en: { cat: "Science & Eclipses", q: "What is the #1 safety rule when watching a SOLAR eclipse?", opts: ["Stare right at it", "Wear regular sunglasses", "Never look directly—use certified eclipse glasses or projection", "Use a magnifying glass"], exp: "Sunlight can seriously damage your eyes—always use certified solar filter glasses or a pinhole projector!" } }
+        ];
+
+        // ==================== 字體大小與語言切換 ====================
+        function setFontSize(size) {
+            document.documentElement.setAttribute('data-font-size', size);
+            try { localStorage.setItem('moonFontSize', size); } catch (e) {}
+            document.querySelectorAll('.fs-btn').forEach(btn => {
+                btn.className = 'fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60';
+            });
+            const active = document.getElementById(`fs-${size}`);
+            if (active) active.className = 'fs-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm';
+        }
+
+        function setLanguage(lang) {
+            currentLang = (lang === 'en') ? 'en' : 'zh';
+            document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+            try { localStorage.setItem('moonLang', currentLang); } catch (e) {}
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.className = 'lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all text-slate-700 hover:bg-white/60';
+            });
+            const activeBtn = document.getElementById(`lang-${currentLang}`);
+            if (activeBtn) activeBtn.className = 'lang-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition-all bg-white text-slate-900 shadow-sm';
+
+            const t = uiText[currentLang];
+            document.title = t.pageTitle;
+            document.getElementById('brand-title').textContent = t.brandTitle;
+            document.getElementById('brand-subtitle').textContent = t.brandSubtitle;
+            document.getElementById('nav-home').textContent = t.navHome;
+            document.getElementById('nav-gallery').textContent = t.navGallery;
+            document.getElementById('nav-quiz').textContent = t.navQuiz;
+            document.getElementById('fs-label').textContent = t.fsLabel;
+            document.getElementById('fs-small').textContent = t.fsSmall;
+            document.getElementById('fs-medium').textContent = t.fsMedium;
+            document.getElementById('fs-large').textContent = t.fsLarge;
+
+            document.getElementById('hero-badge').textContent = t.heroBadge;
+            document.getElementById('hero-title').innerHTML = t.heroTitle;
+            document.getElementById('hero-desc').textContent = t.heroDesc;
+            document.getElementById('hero-btn-gallery').textContent = t.heroBtnGallery;
+            document.getElementById('hero-btn-quiz').textContent = t.heroBtnQuiz;
+
+            document.getElementById('wheel-heading').textContent = t.wheelHeading;
+            document.getElementById('wheel-hint').textContent = t.wheelHint;
+            document.getElementById('wheel-subhint').textContent = t.wheelSubhint;
+            document.getElementById('mp-time-label').textContent = t.timeLabel;
+            document.getElementById('mp-side-label').textContent = t.sideLabel;
+
+            document.getElementById('song-title').textContent = t.songTitle;
+            document.getElementById('song-tag-1').textContent = t.songTag1;
+            document.getElementById('song-line-1').textContent = t.songLine1;
+            document.getElementById('song-tag-2').textContent = t.songTag2;
+            document.getElementById('song-line-2').textContent = t.songLine2;
+            document.getElementById('song-tag-3').textContent = t.songTag3;
+            document.getElementById('song-line-3').textContent = t.songLine3;
+            document.getElementById('song-tip').textContent = t.songTip;
+
+            document.getElementById('sim-title').textContent = t.simTitle;
+            document.getElementById('sim-subtitle').textContent = t.simSubtitle;
+            document.getElementById('sim-play-btn').textContent = simTimer ? t.simPause : t.simPlay;
+            document.getElementById('sim-lbl-1').textContent = t.simLabels[0];
+            document.getElementById('sim-lbl-8').textContent = t.simLabels[1];
+            document.getElementById('sim-lbl-15').textContent = t.simLabels[2];
+            document.getElementById('sim-lbl-23').textContent = t.simLabels[3];
+            document.getElementById('sim-lbl-30').textContent = t.simLabels[4];
+
+            document.getElementById('gallery-title').textContent = t.galleryTitle;
+            document.getElementById('gallery-subtitle').textContent = t.gallerySubtitle;
+
+            document.getElementById('quiz-start-title').textContent = t.quizStartTitle;
+            document.getElementById('quiz-start-desc').textContent = t.quizStartDesc;
+            document.getElementById('mode-all-title').textContent = t.modeAllTitle;
+            document.getElementById('mode-all-desc').textContent = t.modeAllDesc;
+            document.getElementById('mode-quick-title').textContent = t.modeQuickTitle;
+            document.getElementById('mode-quick-desc').textContent = t.modeQuickDesc;
+            document.getElementById('q-progress-prefix').textContent = t.qPrefix;
+            document.getElementById('q-progress-suffix').textContent = t.qSuffix;
+            document.getElementById('q-score-label').textContent = t.qScoreLabel;
+            document.getElementById('res-title-label').textContent = t.resTitleLabel;
+            document.getElementById('res-correct-label').textContent = t.resCorrectLabel;
+            document.getElementById('res-score-label').textContent = t.resScoreLabel;
+            document.getElementById('btn-retry-prefix').textContent = t.retryPrefix;
+            document.getElementById('btn-retry-suffix').textContent = t.retrySuffix;
+            document.getElementById('btn-back-start').textContent = t.backStart;
+            document.getElementById('wrong-review-title').textContent = t.wrongReviewTitle;
+
+            drawMoonOrbit();
+            selectPhase(selectedPhaseIdx, false);
+            updateSimulator(document.getElementById('sim-slider').value);
+            renderGallery(currentGalleryCat);
+
+            const playVisible = !document.getElementById('quiz-play-view').classList.contains('hidden');
+            const resultVisible = !document.getElementById('quiz-result-view').classList.contains('hidden');
+            if (playVisible && currentQuestions.length > 0) renderQuestionContent(true);
+            else if (resultVisible && currentQuestions.length > 0) showResults();
+        }
+
+        // ==================== 分頁切換 ====================
+        function switchTab(tabId) {
+            ['home', 'gallery', 'quiz'].forEach(id => {
+                document.getElementById(`tab-${id}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${id}`);
+                btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                btn.classList.add('text-slate-700');
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-700');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== 繪製互動 SVG 月球公轉軌道（太空俯視） ====================
+        function drawMoonOrbit() {
+            const svg = document.getElementById('moon-orbit-svg');
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const cx = 270, cy = 270;
+            const orbitR = 178;
+
+            // 星空背景與裝飾星星
+            let s = `<rect x="0" y="0" width="640" height="540" fill="#0f172a" />`;
+            const stars = [
+                [40,50,2],[110,90,1.5],[70,210,1.8],[55,360,2.2],[120,470,1.5],[210,45,1.6],
+                [350,60,2],[450,95,1.6],[490,440,2.1],[380,490,1.5],[195,500,1.8],[430,200,1.3],
+                [150,155,1.2],[390,390,1.4],[85,120,1.3],[460,340,1.7],[25,290,1.6]
+            ];
+            stars.forEach(([x, y, r]) => {
+                s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fef3c7" opacity="0.75" />`;
+            });
+
+            // 右側太陽光線箭頭
+            s += `<defs>
+                <marker id="sunArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#fcd34d" />
+                </marker>
+            </defs>`;
+            [115, 200, 270, 340, 425].forEach(y => {
+                s += `<line x1="595" y1="${y}" x2="532" y2="${y}" stroke="#fcd34d" stroke-width="4" stroke-linecap="round" marker-end="url(#sunArrow)" opacity="0.85" />`;
+            });
+            s += `<text x="580" y="75" text-anchor="middle" font-size="36">☀️</text>`;
+            s += `<text x="580" y="485" text-anchor="middle" font-size="16" font-weight="900" fill="#fde68a">${t.sunLabel}</text>`;
+
+            // 軌道虛線圓
+            s += `<circle cx="${cx}" cy="${cy}" r="${orbitR}" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="8 8" />`;
+
+            // 中心地球（右半亮、左半夜）
+            s += `
+                <g>
+                    <circle cx="${cx}" cy="${cy}" r="42" fill="#1d4ed8" stroke="#93c5fd" stroke-width="3" />
+                    <path d="M ${cx} ${cy - 42} A 42 42 0 0 0 ${cx} ${cy + 42} Z" fill="#0f172a" opacity="0.52" />
+                    <text x="${cx}" y="${cy + 3}" text-anchor="middle" dominant-baseline="middle" font-size="40">🌍</text>
+                    <text x="${cx}" y="${cy + 62}" text-anchor="middle" font-size="15" font-weight="900" fill="#e2e8f0">${t.earthLabel}</text>
+                </g>
+            `;
+
+            // 8 個月球節點（0=新月在右 0°, 逆時針公轉: 眉月-45°, 上弦-90°, 盈凸-135°, 滿月180°, 虧凸135°, 下弦90°, 殘月45°）
+            phasesData.forEach((ph, i) => {
+                const angleDeg = -i * 45;
+                const rad = (angleDeg * Math.PI) / 180;
+                const x = cx + orbitR * Math.cos(rad);
+                const y = cy + orbitR * Math.sin(rad);
+                const lx = cx + (orbitR + 48) * Math.cos(rad);
+                const ly = cy + (orbitR + 48) * Math.sin(rad);
+                const isActive = i === selectedPhaseIdx;
+                const labelText = isEn ? ph.en.short : ph.short;
+
+                s += `
+                    <g class="wheel-node${isActive ? ' is-active' : ''}" data-phase-idx="${i}" onclick="selectPhase(${i})">
+                        <circle cx="${x}" cy="${y}" r="36" fill="transparent" />
+                        <g class="wheel-visual">
+                            <circle class="wheel-ring-active" cx="${x}" cy="${y}" r="30" fill="none" stroke="#fbbf24" stroke-width="4" />
+                            <!-- 太空俯視：月球永遠右半邊面向太陽被照亮 -->
+                            <circle cx="${x}" cy="${y}" r="22" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+                            <path d="M ${x} ${y - 22} A 22 22 0 0 1 ${x} ${y + 22} Z" fill="#fde68a" />
+                        </g>
+                        <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="${isEn ? 13 : 16}" font-weight="900" fill="${isActive ? '#fde047' : '#e2e8f0'}" style="pointer-events:none;">${labelText}</text>
+                    </g>
+                `;
+            });
+
+            svg.innerHTML = s;
+        }
+
+        function selectPhase(index, animate = true) {
+            selectedPhaseIdx = index;
+            const ph = phasesData[index];
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const card = document.getElementById('moon-preview-card');
+
+            document.querySelectorAll('#moon-orbit-svg .wheel-node').forEach(node => {
+                const match = Number(node.getAttribute('data-phase-idx')) === index;
+                node.classList.toggle('is-active', match);
+            });
+
+            // 同步更新軌道上的文字高亮
+            drawMoonOrbit();
+
+            card.className = `bg-white rounded-3xl p-6 border-2 border-indigo-200 storybook-card transition-all${animate ? ' animate-pop' : ''}`;
+            document.getElementById('mp-badge').textContent = t.phaseBadge(ph.id);
+            document.getElementById('mp-lunar').textContent = isEn ? ph.en.lunar : ph.lunar;
+            document.getElementById('mp-svg').innerHTML = getMoonSVGInner(ph.phase, 100);
+            document.getElementById('mp-name').textContent = isEn ? ph.en.name : ph.name;
+            document.getElementById('mp-tag').textContent = isEn ? ph.en.tag : ph.tag;
+            document.getElementById('mp-illum').textContent = t.illumLabel(ph.illum);
+            document.getElementById('mp-desc').textContent = isEn ? ph.en.desc : ph.desc;
+            document.getElementById('mp-time').textContent = isEn ? ph.en.time : ph.time;
+            document.getElementById('mp-side').textContent = isEn ? ph.en.side : ph.side;
+        }
+
+        // ==================== 30 天連續月相模擬器 ====================
+        function getPhaseFromDay(day) {
+            const d = Number(day);
+            const cycle = 29.5;
+            const p = ((d - 1) % cycle) / cycle; // 0 ~ 1
+            const illum = Math.round(((1 - Math.cos(p * 2 * Math.PI)) / 2) * 100);
+            let idx = 0;
+            if (p < 0.04 || p >= 0.96) idx = 0;
+            else if (p < 0.21) idx = 1;
+            else if (p < 0.29) idx = 2;
+            else if (p < 0.46) idx = 3;
+            else if (p < 0.54) idx = 4;
+            else if (p < 0.71) idx = 5;
+            else if (p < 0.79) idx = 6;
+            else idx = 7;
+            return { p, illum, phaseObj: phasesData[idx] };
+        }
+
+        function updateSimulator(val) {
+            const day = Number(val);
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const { p, illum, phaseObj } = getPhaseFromDay(day);
+
+            document.getElementById('sim-moon-svg').innerHTML = getMoonSVGInner(p, 100);
+            document.getElementById('sim-phase-name').textContent = isEn ? phaseObj.en.name : phaseObj.name;
+            document.getElementById('sim-day-display').textContent = t.simDay(Math.round(day));
+            document.getElementById('sim-illum-display').textContent = t.illumLabel(illum);
+            document.getElementById('sim-note').textContent = `💡 ${isEn ? phaseObj.en.tag : phaseObj.tag} — ${isEn ? phaseObj.en.time : phaseObj.time}`;
+        }
+
+        function toggleSimPlay() {
+            const btn = document.getElementById('sim-play-btn');
+            const slider = document.getElementById('sim-slider');
+            const t = uiText[currentLang];
+            if (simTimer) {
+                clearInterval(simTimer);
+                simTimer = null;
+                btn.textContent = t.simPlay;
+            } else {
+                btn.textContent = t.simPause;
+                simTimer = setInterval(() => {
+                    let v = parseFloat(slider.value) + 0.5;
+                    if (v > 30) v = 1;
+                    slider.value = v;
+                    updateSimulator(v);
+                }, 140);
+            }
+        }
+
+        // ==================== 圖鑑學習區 ====================
+        function renderGallery(cat) {
+            currentGalleryCat = cat;
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+
+            document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
+                const c = btn.getAttribute('data-cat');
+                btn.textContent = t.galleryBtns[c];
+                if (c === cat) {
+                    const color = c === 'phases' ? 'bg-indigo-600' : c === 'schedule' ? 'bg-amber-500' : 'bg-rose-600';
+                    btn.className = `gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all shadow-md ${color} text-white scale-105`;
+                } else {
+                    btn.className = 'gallery-filter-btn px-4 py-2 rounded-2xl text-sm font-black transition-all bg-slate-100 text-slate-700 hover:bg-slate-200';
+                }
+            });
+
+            const container = document.getElementById('gallery-container');
+
+            if (cat === 'phases') {
+                container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">` +
+                    phasesData.map(ph => `
+                        <article class="bg-white rounded-3xl overflow-hidden border-2 border-indigo-100 storybook-card flex flex-col">
+                            <div class="bg-slate-900 p-5 flex flex-col items-center justify-center relative">
+                                <span class="absolute top-3 right-3 text-xs font-black px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-100 border border-indigo-400/40">#${ph.id}</span>
+                                <div class="w-24 h-24">
+                                    <svg viewBox="0 0 100 100" class="w-full h-full">${getMoonSVGInner(ph.phase, 100)}</svg>
+                                </div>
+                                <div class="mt-2 text-xs font-black text-amber-300">${isEn ? ph.en.lunar : ph.lunar} • ${ph.illum}%</div>
+                            </div>
+                            <div class="p-4 flex-1 flex flex-col justify-between space-y-2.5">
+                                <div class="space-y-2">
+                                    <h3 class="text-xl font-black text-slate-900">${isEn ? ph.en.name : ph.name}</h3>
+                                    <p class="text-xs font-black text-indigo-700 bg-indigo-50 inline-block px-2.5 py-1 rounded-full">${isEn ? ph.en.tag : ph.tag}</p>
+                                    <p class="text-sm font-medium text-slate-700 leading-relaxed">${isEn ? ph.en.desc : ph.desc}</p>
+                                </div>
+                                <div class="pt-2 border-t border-slate-100 text-xs font-bold text-slate-600">⏰ ${isEn ? ph.en.time : ph.time}</div>
+                            </div>
+                        </article>
+                    `).join('') + `</div>`;
+            } else if (cat === 'schedule') {
+                const rows = isEn ? [
+                    ["New Moon", "Day 1", "0%", "6 AM (Rise)", "12 PM", "6 PM (Set)"],
+                    ["First Quarter", "Days 7–8", "50% (Right)", "12 PM (Rise)", "6 PM", "12 AM (Set)"],
+                    ["Full Moon", "Days 15–16", "100% Full", "6 PM (Rise)", "12 AM", "6 AM (Set)"],
+                    ["Third Quarter", "Days 22–23", "50% (Left)", "12 AM (Rise)", "6 AM", "12 PM (Set)"]
+                ] : [
+                    ["新月（朔）", "農曆初一", "0% 全暗", "約 06:00", "約 12:00", "約 18:00"],
+                    ["上弦月", "農曆初七～初八", "50% 右邊亮", "約 12:00", "約 18:00", "約 00:00"],
+                    ["滿月（望）", "農曆十五～十六", "100% 全亮", "約 18:00", "約 00:00", "約 06:00"],
+                    ["下弦月", "農曆廿二～廿三", "50% 左邊亮", "約 00:00", "約 06:00", "約 12:00"]
+                ];
+                const headers = isEn
+                    ? ["Phase", "Lunar Day", "Lit Side", "Rises", "Highest", "Sets"]
+                    : ["月相名稱", "農曆日期", "亮面形狀", "東邊升起", "頭頂中天", "西邊落下"];
+
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-6 border-2 border-amber-200 storybook-card space-y-5">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-amber-50 text-amber-900">
+                                        ${headers.map(h => `<th class="p-3.5 font-black border-b-2 border-amber-200 whitespace-nowrap">${h}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rows.map(r => `
+                                        <tr class="border-b border-slate-100 hover:bg-indigo-50/40">
+                                            ${r.map((cell, idx) => `<td class="p-3.5 ${idx === 0 ? 'font-black text-indigo-800' : 'font-bold text-slate-700'} whitespace-nowrap">${cell}</td>`).join('')}
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-sm font-bold text-indigo-900 space-y-1">
+                            ${isEn
+                                ? `<div>💡 <strong>Easy rule:</strong> Each major phase rises about 6 hours later than the one before!</div>`
+                                : `<div>💡 <strong>小秘密：</strong>每一個主要月相，升起和落下的時間都會比上一個「晚約 6 小時」喔！</div>
+                                   <div>🌟 <strong>經典口訣：</strong>「上上上西西」（上半月、上弦月、上夜、亮面朝西）、「下下下東東」（下半月、下弦月、下半夜、亮面朝東）。</div>`
+                            }
+                        </div>
+                    </div>
+                `;
+            } else if (cat === 'eclipse') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-3xl p-6 border-2 border-amber-200 storybook-card space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-2xl font-black text-amber-800">${isEn ? '☀️ Solar Eclipse' : '☀️ 日食（太陽被遮住）'}</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900">${isEn ? 'New Moon' : '農曆初一・新月'}</span>
+                            </div>
+                            <div class="bg-slate-900 rounded-2xl p-4">
+                                <svg viewBox="0 0 420 110" class="w-full">
+                                    <circle cx="55" cy="55" r="34" fill="#fbbf24" />
+                                    <text x="55" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#fde68a">${isEn ? 'Sun' : '太陽'}</text>
+                                    <polygon points="85,32 340,46 340,64 85,78" fill="#fef3c7" opacity="0.16" />
+                                    <circle cx="215" cy="55" r="16" fill="#64748b" stroke="#e2e8f0" stroke-width="2" />
+                                    <text x="215" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#cbd5e1">${isEn ? 'Moon' : '月球'}</text>
+                                    <circle cx="350" cy="55" r="24" fill="#2563eb" stroke="#93c5fd" stroke-width="2" />
+                                    <circle cx="330" cy="55" r="6" fill="#0f172a" opacity="0.85" />
+                                    <text x="350" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#bfdbfe">${isEn ? 'Earth' : '地球'}</text>
+                                </svg>
+                            </div>
+                            <p class="text-sm font-medium text-slate-800 leading-relaxed">${isEn
+                                ? 'The Moon moves right between the Sun and Earth, blocking sunlight and casting a shadow on Earth. Never look directly at a solar eclipse—always wear certified eclipse glasses!'
+                                : '「月球」剛好跑到太陽和地球中間排成一直線，擋住了太陽光，把影子投在地球上！⚠️ 提醒：觀測日食絕對不能直視太陽，一定要戴專用的日食濾光眼鏡或用投影法喔！'
+                            }</p>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-6 border-2 border-rose-200 storybook-card space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-2xl font-black text-rose-800">${isEn ? '🩸 Lunar Eclipse' : '🩸 月食（月亮變暗紅）'}</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-900">${isEn ? 'Full Moon' : '農曆十五・滿月'}</span>
+                            </div>
+                            <div class="bg-slate-900 rounded-2xl p-4">
+                                <svg viewBox="0 0 420 110" class="w-full">
+                                    <circle cx="55" cy="55" r="34" fill="#fbbf24" />
+                                    <text x="55" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#fde68a">${isEn ? 'Sun' : '太陽'}</text>
+                                    <polygon points="215,31 370,40 370,70 215,79" fill="#0f172a" opacity="0.85" stroke="#475569" stroke-dasharray="4 4" />
+                                    <circle cx="215" cy="55" r="24" fill="#2563eb" stroke="#93c5fd" stroke-width="2" />
+                                    <text x="215" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#bfdbfe">${isEn ? 'Earth' : '地球'}</text>
+                                    <circle cx="350" cy="55" r="16" fill="#be123c" stroke="#fda4af" stroke-width="2" />
+                                    <text x="350" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#fda4af">${isEn ? 'Moon' : '月球'}</text>
+                                </svg>
+                            </div>
+                            <p class="text-sm font-medium text-slate-800 leading-relaxed">${isEn
+                                ? 'Earth moves right between the Sun and Full Moon, casting its shadow across the Moon! Reddish sunlight bends through Earth’s atmosphere, making it glow like a "Blood Moon." Safe to watch with bare eyes!'
+                                : '「地球」跑到太陽和滿月中間排成一直線，地球的影子遮住了月亮！因為大氣層把紅光折射到月球表面，全食時月亮會變成神秘的橘紅色（俗稱血月），而且可以直接用肉眼安全觀賞喔！'
+                            }</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ==================== 30 題互動測驗邏輯 ====================
+        let currentQuestions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let wrongAnswers = [];
+        let answered = false;
+
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(mode) {
+            currentQuestions = mode === 'all' ? shuffle(quizDatabase) : shuffle(quizDatabase).slice(0, 10);
+            beginQuizRun();
+        }
+
+        function retryWrongQuestions() {
+            currentQuestions = shuffle(wrongAnswers.map(item => item.questionObj));
+            beginQuizRun();
+        }
+
+        function beginQuizRun() {
+            currentIdx = 0;
+            score = 0;
+            wrongAnswers = [];
+            document.getElementById('quiz-start-view').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-play-view').classList.remove('hidden');
+            document.getElementById('q-total').textContent = currentQuestions.length;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            lastSelectedIdx = null;
+            renderQuestionContent(false);
+        }
+
+        function renderQuestionContent(preserveState) {
+            const qObj = currentQuestions[currentIdx];
+            const isEn = currentLang === 'en';
+            const opts = isEn ? qObj.en.opts : qObj.opts;
+
+            document.getElementById('q-current').textContent = currentIdx + 1;
+            document.getElementById('q-category').textContent = isEn ? qObj.en.cat : qObj.cat;
+            document.getElementById('q-score').textContent = score;
+            document.getElementById('q-text').textContent = isEn ? qObj.en.q : qObj.q;
+
+            const pct = ((preserveState && answered ? currentIdx + 1 : currentIdx) / currentQuestions.length) * 100;
+            document.getElementById('q-progress-bar').style.width = `${pct}%`;
+
+            const optsContainer = document.getElementById('q-options');
+            const labels = ['A', 'B', 'C', 'D'];
+            optsContainer.innerHTML = opts.map((opt, idx) => `
+                <button onclick="selectAnswer(${idx})" id="opt-btn-${idx}" class="w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 font-bold text-slate-900 transition-all flex items-center gap-2.5 sm:gap-3 active:scale-[0.99]">
+                    <span class="w-8 h-8 rounded-xl bg-white border border-slate-300 flex items-center justify-center text-sm font-black text-slate-800 flex-shrink-0">${labels[idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            if (preserveState && answered && lastSelectedIdx !== null) {
+                applyAnswerVisuals(lastSelectedIdx, false);
+            } else {
+                document.getElementById('q-feedback').classList.add('hidden');
+                document.getElementById('q-next-btn').classList.add('hidden');
+            }
+        }
+
+        function selectAnswer(selectedIdx) {
+            if (answered) return;
+            answered = true;
+            lastSelectedIdx = selectedIdx;
+            applyAnswerVisuals(selectedIdx, true);
+        }
+
+        function applyAnswerVisuals(selectedIdx, updateScore) {
+            const qObj = currentQuestions[currentIdx];
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const opts = isEn ? qObj.en.opts : qObj.opts;
+            const isCorrect = selectedIdx === qObj.ans;
+
+            opts.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                btn.disabled = true;
+                if (idx === qObj.ans) {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-black text-emerald-950 flex items-center gap-2.5 sm:gap-3";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-rose-500 bg-rose-100 font-black text-rose-950 flex items-center gap-2.5 sm:gap-3";
+                } else {
+                    btn.className = "w-full h-full text-left p-3 sm:p-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-400 flex items-center gap-2.5 sm:gap-3 opacity-60";
+                }
+            });
+
+            const fb = document.getElementById('q-feedback');
+            const fbTitle = document.getElementById('q-feedback-title');
+            const fbExplain = document.getElementById('q-feedback-explain');
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+            if (isCorrect) {
+                if (updateScore) {
+                    score++;
+                    lastPraiseIdx = Math.floor(Math.random() * t.praises.length);
+                }
+                document.getElementById('q-score').textContent = score;
+                fb.classList.add('bg-emerald-50', 'border-emerald-300');
+                fbTitle.className = "flex items-center gap-2 font-black text-lg mb-1 text-emerald-800";
+                fbTitle.textContent = t.praises[lastPraiseIdx % t.praises.length];
+            } else {
+                if (updateScore) wrongAnswers.push({ questionObj: qObj, userChoiceIdx: selectedIdx });
+                fb.classList.add('bg-rose-50', 'border-rose-300');
+                fbTitle.className = "flex items-center gap-2 font-black text-lg mb-1 text-rose-800";
+                fbTitle.textContent = t.wrongTitle(opts[qObj.ans]);
+            }
+            fbExplain.textContent = `${t.explainPrefix}${isEn ? qObj.en.exp : qObj.exp}`;
+
+            document.getElementById('q-progress-bar').style.width = `${((currentIdx + 1) / currentQuestions.length) * 100}%`;
+            const nextBtn = document.getElementById('q-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = (currentIdx + 1 === currentQuestions.length) ? t.finishBtn : t.nextBtn;
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if (currentIdx < currentQuestions.length) showQuestion();
+            else showResults();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-play-view').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.remove('hidden');
+
+            const t = uiText[currentLang];
+            const isEn = currentLang === 'en';
+            const total = currentQuestions.length;
+            const finalScore = Math.round((score / total) * 100);
+
+            document.getElementById('res-correct').textContent = score;
+            document.getElementById('res-total').textContent = total;
+            document.getElementById('res-score').textContent = finalScore;
+
+            let badgeIcon = "🌙", title = t.titles.s0;
+            if (finalScore >= 90) { badgeIcon = "👑"; title = t.titles.s90; }
+            else if (finalScore >= 75) { badgeIcon = "🎓"; title = t.titles.s75; }
+            else if (finalScore >= 60) { badgeIcon = "🌟"; title = t.titles.s60; }
+
+            document.getElementById('res-badge-icon').textContent = badgeIcon;
+            document.getElementById('res-title').textContent = title;
+
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const reviewSection = document.getElementById('wrong-review-section');
+            const reviewList = document.getElementById('wrong-review-list');
+
+            if (wrongAnswers.length > 0) {
+                retryBtn.classList.remove('hidden');
+                document.getElementById('wrong-count').textContent = wrongAnswers.length;
+                reviewSection.classList.remove('hidden');
+
+                reviewList.innerHTML = wrongAnswers.map((item, i) => {
+                    const qObj = item.questionObj;
+                    const qOpts = isEn ? qObj.en.opts : qObj.opts;
+                    return `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                        <div class="font-black text-slate-900 text-sm">${i + 1}. ${isEn ? qObj.en.q : qObj.q}</div>
+                        <div class="text-xs flex flex-wrap gap-3">
+                            <span class="text-rose-700 font-black">${t.yourAnswer}${qOpts[item.userChoiceIdx]}</span>
+                            <span class="text-emerald-700 font-black">${t.correctAnswer}${qOpts[qObj.ans]}</span>
+                        </div>
+                        <div class="text-xs font-medium text-slate-700 pt-1">💡 ${isEn ? qObj.en.exp : qObj.exp}</div>
+                    </div>`;
+                }).join('');
+            } else {
+                retryBtn.classList.add('hidden');
+                reviewSection.classList.add('hidden');
+            }
+        }
+
+        function resetQuizToStart() {
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-play-view').classList.add('hidden');
+            document.getElementById('quiz-start-view').classList.remove('hidden');
+        }
+
+        // ==================== LINE QR Code 彈跳視窗 ====================
+        function openLineQrModal() {
+            document.getElementById('line-qr-modal').classList.remove('hidden');
+        }
+        function closeLineQrModal(event) {
+            if (!event || event.target === document.getElementById('line-qr-modal')) {
+                document.getElementById('line-qr-modal').classList.add('hidden');
+            }
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeLineQrModal();
+        });
+
+        // ==================== 初始化 ====================
+        window.onload = function () {
+            let savedSize = 'medium';
+            let savedLang = 'zh';
+            try {
+                savedSize = localStorage.getItem('moonFontSize') || 'medium';
+                savedLang = localStorage.getItem('moonLang') || 'zh';
+            } catch (e) {}
+            setFontSize(savedSize);
+            setLanguage(savedLang);
+        };
+    </script>
+</body>
+</html>
